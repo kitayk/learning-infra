@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ハンズオン：plan を読む｜Terraform × AWS 入門 〜Infrastructure as Code を手を動かして身につける〜</title>
+<style>
+:root{--navy:#1F3864;--navy-light:#2E5395;--accent:#F4B400;--bg:#F5F7FA;--card:#FFFFFF;--border:#DDE3EC;--text:#26313F;--muted:#5B6B7C;--hint-bg:#FFF8E1;--hint-border:#F0C244;--given-bg:#EEF3FA;--code-bg:#1E2530;--code-text:#E8ECF1;--code-border:#333B47;--danger:#B3261E;--danger-bg:#FDECEA;--ok:#1E7F4C;--ok-bg:#E8F5EE;--teal:#1E7F8C;--teal-bg:#EAF6F7}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Meiryo","メイリオ","Hiragino Kaku Gothic ProN","Yu Gothic",Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.8;font-size:16px}
+header.hero{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-light) 100%);color:#fff;padding:36px 24px 34px}
+header.hero .inner{max-width:960px;margin:0 auto}
+header.hero .eyebrow{font-size:13px;letter-spacing:.08em;opacity:.85;margin-bottom:6px}
+header.hero h1{margin:0 0 12px;font-size:27px;line-height:1.4}
+header.hero p{margin:0 0 14px;opacity:.92;font-size:14.5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:3px 12px;font-size:12.5px}
+.asof-badge{background:var(--accent);color:#3A2A00;border-radius:14px;padding:3px 12px;font-size:12.5px;font-weight:700}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px 90px}
+.goal-box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px 24px;margin-top:-18px;box-shadow:0 4px 14px rgba(31,56,100,.08)}
+.goal-box h2{font-size:15px;color:var(--navy);margin:0 0 8px}
+.goal-box ul{margin:0;padding-left:20px}
+.warn{background:var(--danger-bg);border:1.5px solid #E6A7A2;border-radius:10px;padding:16px 22px;margin-top:18px}
+.warn h2{margin:0 0 6px;font-size:15px;color:var(--danger)}
+.warn ul{margin:0;padding-left:20px;font-size:14.5px}
+.overview{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px 24px;margin-top:22px}
+.overview h2{font-size:18px;color:var(--navy);margin:0 0 8px}
+.overview p{margin:.5em 0;font-size:15px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:16px 0}
+.flow .node{flex:1 1 100px;background:var(--given-bg);border:1px solid #C9D9EF;border-radius:8px;padding:10px 8px;font-size:13.5px;text-align:center}
+.flow .node b{display:block;color:var(--navy);margin-bottom:2px}
+.flow .arrow{align-self:center;color:var(--navy-light);font-weight:700;font-size:20px}
+section{margin-top:48px}
+h2.section-title{font-size:20px;color:var(--navy);border-bottom:3px solid var(--navy);padding-bottom:8px;margin-bottom:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.step-badge{display:inline-block;background:var(--teal);color:#fff;font-size:12px;font-weight:700;padding:3px 11px;border-radius:12px;letter-spacing:.04em}
+h3.sub-title{font-size:16px;color:var(--navy-light);margin:30px 0 10px;padding-left:10px;border-left:5px solid var(--navy-light)}
+h4{font-size:15px;color:var(--navy);margin:18px 0 6px}
+p{margin:.55em 0}
+.intro{background:#F0F6FB;border:1px solid #C9D9EF;border-radius:10px;padding:16px 22px;margin-bottom:18px}
+.intro .intro-head{font-size:13px;font-weight:700;color:var(--navy-light);letter-spacing:.05em;margin:0 0 6px}
+.intro p{margin:.5em 0;font-size:15px}
+.intro dl{margin:10px 0 2px;display:grid;grid-template-columns:11em 1fr;gap:6px 12px;font-size:14.5px}
+.intro dt{font-weight:700;color:var(--navy)}
+.intro dd{margin:0}
+.recap{background:var(--ok-bg);border:1px solid #B5DCC6;border-radius:8px;padding:10px 16px;margin-top:18px;font-size:14.5px}
+.recap b{color:var(--ok)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 22px;margin:12px 0}
+.tag{display:inline-block;background:var(--navy);color:#fff;font-size:11px;padding:2px 10px;border-radius:12px;margin-right:6px;vertical-align:middle}
+.tag.new{background:var(--teal)}
+.tag.edit{background:#8A5A00}
+.tag.opt{background:#6B7280}
+.term{color:var(--navy);font-weight:700}
+table{border-collapse:collapse;width:100%;margin:10px 0 4px;font-size:14px}
+th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--navy);color:#fff;font-weight:600}
+tr:nth-child(even) td{background:#FAFBFD}
+.tbl{overflow-x:auto}
+.note{font-size:13px;color:var(--muted)}
+code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;background:#EEF1F5;border-radius:4px;padding:0 4px;font-size:.92em;overflow-wrap:anywhere}
+a{color:var(--navy-light)}
+/* コードブロック */
+.code-block{margin:12px 0 16px;border-radius:8px;overflow:hidden;border:1px solid var(--code-border);background:var(--code-bg)}
+.code-head{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#2A323F;color:#C9D2DE;padding:6px 12px;font-size:12.5px;font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace}
+.code-head .label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.code-head .kind{font-family:"Meiryo",sans-serif;font-size:11px;background:#475569;color:#fff;border-radius:10px;padding:1px 8px}
+.code-head .kind.new{background:var(--teal)}
+.code-head .kind.edit{background:#8A5A00}
+.copy-btn{background:#475569;color:#fff;border:none;padding:3px 12px;border-radius:4px;font-size:12px;cursor:pointer;white-space:nowrap;font-family:"Meiryo",sans-serif}
+.copy-btn:hover{background:var(--teal)}
+.copy-btn.copied{background:var(--ok)}
+.code-block pre{margin:0;padding:12px 16px;overflow-x:auto;color:var(--code-text);font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;font-size:13.5px;line-height:1.7}
+.code-block pre code{background:none;padding:0;color:inherit;font-size:inherit;word-break:normal;white-space:pre}
+.code-block.numbered pre code{counter-reset:ln}
+.code-block.numbered .l{counter-increment:ln}
+.code-block.numbered .l::before{content:counter(ln);display:inline-block;width:2.2em;margin-right:1em;text-align:right;color:#6B7686;user-select:none}
+.code-block .cm{color:#8FB58F}
+.code-block.cmd{background:#0F172A}
+.code-block.out{background:#F3F4F6;border-color:var(--border)}
+.code-block.out .code-head{background:#E2E8F0;color:#475569}
+.code-block.out pre{color:#1F2937}
+.code-block.secret{border:2px solid var(--danger)}
+.code-block.secret .code-head{background:#5B1B17;color:#FDECEA}
+/* AI への指示の例 */
+.prompt{border:1px solid #BFD8DC;border-left:6px solid var(--teal);background:var(--teal-bg);border-radius:0 8px 8px 0;margin:12px 0 16px}
+.prompt .p-head{display:flex;justify-content:space-between;align-items:center;padding:8px 14px 0;font-size:13px;font-weight:700;color:var(--teal)}
+.prompt pre{margin:0;padding:6px 16px 14px;white-space:pre-wrap;font-family:"Meiryo","Hiragino Kaku Gothic ProN",sans-serif;font-size:14.5px;line-height:1.75;color:var(--text)}
+.prompt pre code{background:none;padding:0;font-family:inherit;font-size:inherit;word-break:normal}
+/* 補足 */
+.callout{border-left:5px solid var(--teal);background:var(--teal-bg);padding:10px 16px;margin:12px 0;border-radius:0 8px 8px 0;font-size:14.5px}
+.callout.warn2{border-color:#D97706;background:#FFFBEB}
+.callout.danger{border-color:var(--danger);background:var(--danger-bg)}
+.callout.ok{border-color:var(--ok);background:var(--ok-bg)}
+.callout .c-head{font-weight:700;font-size:13px;margin-bottom:2px;color:var(--teal)}
+.callout.warn2 .c-head{color:#92400E}
+.callout.danger .c-head{color:var(--danger)}
+.callout.ok .c-head{color:var(--ok)}
+.callout p{margin:.2em 0}
+.callout ul{margin:.3em 0;padding-left:20px}
+.read-list{list-style:none;padding:0;margin:8px 0}
+.read-list li{position:relative;padding:8px 12px 8px 44px;border-bottom:1px dashed var(--border);font-size:15px}
+.read-list li .num{position:absolute;left:6px;top:9px;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:26px}
+.checklist{list-style:none;padding:0;margin:0}
+.checklist li{padding:9px 14px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;background:#fff;font-size:15px}
+.checklist li::before{content:"\2610 ";color:var(--navy-light);font-weight:700}
+details.fold{background:#fff;border:1px solid var(--border);border-radius:8px;margin:10px 0}
+details.fold>summary{cursor:pointer;list-style:none;padding:10px 16px;font-weight:700;color:var(--navy);display:flex;justify-content:space-between;align-items:center;gap:10px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .open-badge{flex-shrink:0;font-size:12px;font-weight:700;background:var(--given-bg);color:var(--navy-light);border:1px solid #C9D9EF;border-radius:12px;padding:1px 10px}
+details.fold[open]>summary .open-badge{background:var(--navy-light);color:#fff}
+details.fold>.fold-body{padding:0 16px 12px}
+details.faq{background:#fff;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;padding:2px 16px}
+details.faq summary{cursor:pointer;font-weight:700;color:var(--navy);padding:10px 0}
+details.faq p,details.faq ul{font-size:14.5px;margin:0 0 12px}
+.os{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.os>div{min-width:0}
+.os>div>.os-name{font-size:13px;font-weight:700;color:var(--navy);margin:6px 0 -6px}
+.tree{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;font-size:13.5px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px 16px;white-space:pre;overflow-x:auto;line-height:1.6}
+.tree .hl{color:var(--teal);font-weight:700}
+ol.src{font-size:13px;color:var(--muted);padding-left:22px}
+ol.src li{margin-bottom:4px;word-break:break-all}
+.toc{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 22px;margin-top:22px}
+.toc h2{font-size:15px;color:var(--navy);margin:0 0 6px}
+.toc ol{margin:0;padding-left:22px;font-size:14.5px}
+.steps{background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px 22px 8px 2.6em;margin:10px 0}
+.steps li{margin:6px 0;font-size:15px}
+figure.shot{margin:14px 0 18px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:8px}
+figure.shot img{display:block;width:100%;height:auto;border-radius:4px}
+figure.shot figcaption{font-size:13px;color:var(--muted);padding:6px 4px 0}
+footer{margin-top:50px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--border);padding-top:14px}
+@media (max-width:720px){.os{grid-template-columns:1fr}.intro dl{grid-template-columns:1fr}.flow .arrow{display:none}header.hero h1{font-size:22px}}
+@media print{.copy-btn{display:none}figure.shot{break-inside:avoid}details{display:block}body{background:#fff}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="inner">
+<div class="eyebrow">Terraform × AWS 入門 〜Infrastructure as Code を手を動かして身につける〜　第3章 plan を読む ─ 危険な変更を apply の前に止める　ハンズオン</div>
+<h1>plan を読む</h1>
+<p>バケットのコードを少しずつ書き換えながら plan を読み比べ、置き換えの原因の見つけ方と、削除を止める設定・plan の保存を、自分の CloudShell で確かめます。</p>
+<div class="chips"><span class="chip">所要時間: 約30分（動画2本 約15分）</span><span class="chip">費用: ほぼ0円（S3 のバケット1つ。最後に消す）</span><span class="chip">対象: 初心者</span><span class="asof-badge">確認日: 2026-11-18</span></div>
+</div></header>
+<div class="wrap">
+<div class="goal-box"><h2>このハンズオンで身につくこと</h2><ul><li>plan の集計行と、記号（<code>+</code>・<code>~</code>・<code>-</code>・<code>-/+</code>）を読み分けられる</li><li>置き換えの原因を、<code># forces replacement</code> の行で見つけられる</li><li><code>prevent_destroy</code> で削除を止め、外すときは plan で確かめてから消せる</li><li><code>plan -out</code> で保存した plan だけを実行できる</li></ul></div>
+<div class="warn"><h2>始める前に必ず読んでください</h2><ul><li>操作は <b>東京リージョン（ap-northeast-1）</b> で行います。コンソールの右上が「アジアパシフィック (東京)」であることを確かめてから CloudShell を開きます。</li><li><b>個人で学ぶ場合</b>: 自分の学習用のアカウントで、MFA 付きの作業用ユーザーでサインインして行います。作ったものは必ず最後に <code>destroy</code> し、コンソールの一覧で残っていないことを確かめます。</li><li><b>会社のアカウントで受講する場合</b>: 使ってよいアカウント（練習用のサンドボックスなど）と、請求がどこに行くかを、先に管理者に確かめてください。権限の都合でできない操作があるときは、その部分は動画を見るだけで大丈夫です。<b>本番のアカウントでは行わないでください。</b></li></ul></div>
+<div class="overview"><h2>このハンズオンの全体像</h2><p>タグを1つ付けた S3 のバケットを作り、コードを少しずつ書き換えながら、<code>terraform plan</code> の出力を読み比べます。その場の変更（<code>~</code>）と置き換え（<code>-/+</code>）の違い、置き換えの原因の見つけ方、削除を止める設定、読んだ plan だけを実行する方法を、自分の目で確かめます。</p><div class="flow"><div class="node"><b>STEP 1〜2</b>コードを用意して<br>バケットを作る</div><div class="arrow">→</div><div class="node"><b>STEP 3〜4</b>変更と置き換えの<br>plan を読み比べる</div><div class="arrow">→</div><div class="node"><b>STEP 5〜6</b>削除を止め、<br>保存した plan を実行</div><div class="arrow">→</div><div class="node"><b>STEP 7</b>設定を外して<br>残さず消す</div></div><p>動画は3本です。「変更と置き換えの plan を比べよう（1/2）」が STEP 1〜2、「（2/2）」が STEP 3〜4、「prevent_destroy と plan の保存で止めよう」が STEP 5〜7 です。STEP 4 と STEP 5 の間に講義「危険な変更を apply の前に止める」があります。<b>STEP 4 の後もバケットは残したまま</b>にして、STEP 5 から続けます。</p><div class="callout "><div class="c-head">この資料の使い方</div><p>動画で操作を見てから、同じ操作を自分の CloudShell で行います。<b>コマンドとコードはこの資料からコピー</b>してかまいません（右上の「コピー」）。完成時点のコードは、配布資料の章のフォルダにもあります。</p><p>操作はすべてブラウザーの中の CloudShell で行います。自分のパソコンにツールを入れる必要はありません。</p></div><div class="callout "><div class="c-head">edit のエディターの使い方</div><p>ファイルは、CloudShell の <code>edit</code> で開くエディターで書きます。</p><ol><li><code>edit ファイル名</code> を打つと、エディターが開きます（無いファイルなら空で開きます）。</li><li>中身を置き換えるときは、エディターの中をクリックしてから、<code>Ctrl</code>＋<code>A</code>（Mac は <code>⌘</code>＋<code>A</code>）で全部を選び、この資料からコピーしたコードを貼り付けます。</li><li>エディターの右上の保存のボタン（または <code>Ctrl</code>＋<code>S</code>、Mac は <code>⌘</code>＋<code>S</code>）で保存し、ファイル名のタブの <code>×</code> を押してエディターを閉じると、元のターミナルに戻ります。</li></ol><p>保存されたかは、ターミナルで <code>cat ファイル名</code> を打って中身を表示すると確かめられます。</p></div><div class="callout "><div class="c-head">ターミナルへの貼り付け方</div><p>CloudShell のターミナルに貼り付けるときは、画面を右クリック →「貼り付け」か、<code>Ctrl</code>＋<code>V</code>（Mac は <code>⌘</code>＋<code>V</code>）。<b>複数の行</b>を貼り付けると、安全に貼り付けるための確認が出ます。中身を見て「貼り付け」を押します。最後の行は、<code>Enter</code> を押すまで実行されません。</p></div></div>
+<nav class="toc"><h2>目次</h2><ol><li><a href="#step1">STEP 1　作業フォルダとコードを用意する</a></li><li><a href="#step2">STEP 2　バケットを作る</a></li><li><a href="#step3">STEP 3　タグを足した plan を読む</a></li><li><a href="#step4">STEP 4　名前を変えた plan を読む</a></li><li><a href="#step5">STEP 5　prevent_destroy で削除を止める</a></li><li><a href="#step6">STEP 6　plan を保存して、そのまま実行する</a></li><li><a href="#step7">STEP 7　prevent_destroy を外して、残さず消す</a></li><li><a href="#faq">つまずきやすい点</a></li></ol></nav>
+<div class="callout "><div class="c-head">始める前の状態</div><p>このハンズオンは、<b>第0章の準備のハンズオンで Terraform を入れた CloudShell</b> から始めます（<code>~/bin</code> の Terraform と、<code>~/.bashrc</code> の設定）。どの章も作って消すので、前の章の AWS のリソースは要りません。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform version</code></pre></div><p><code>Terraform v1.17</code> で始まる行が出れば大丈夫です。<code>command not found</code> と出たら、第0章のハンズオン「CloudShell に Terraform を入れて準備しよう」をやり直します。</p></div><section id="step1"><h2 class="section-title"><span class="step-badge">STEP 1</span>作業フォルダとコードを用意する</h2><div class="callout "><div class="c-head">ここでやること</div><p>この章の作業フォルダ <code>~/tfaws/plan</code> を作り、Terraform のバージョンを固定するファイルと、バケットを1つ作るファイルを置きます。バケットには、最初からタグを1つ（<code>Course</code>）付けておきます。</p></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>mkdir -p ~/tfaws/plan
+cd ~/tfaws/plan</code></pre></div><p>次に、<code>versions.tf</code> を作ります。<code>edit</code> でエディターを開き、下のコードを貼り付けて保存し、エディターを閉じます。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit versions.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/plan/versions.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">versions.tf<span class="kind new">新しく作る</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">terraform {</span>
+<span class="l">  required_version = "&gt;= 1.17.0"</span>
+<span class="l"></span>
+<span class="l">  required_providers {</span>
+<span class="l">    aws = {</span>
+<span class="l">      source  = "hashicorp/aws"</span>
+<span class="l">      version = "~&gt; 6.0"</span>
+<span class="l">    }</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">provider "aws" {</span>
+<span class="l">  region = "ap-northeast-1"</span>
+<span class="l">}</span></code></pre></div><p>同じように、<code>main.tf</code> を作ります。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/plan/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf<span class="kind new">新しく作る</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">resource "aws_s3_bucket" "main" {</span>
+<span class="l">  bucket_prefix = "tfaws-plan-"</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Course = "tfaws"</span>
+<span class="l">  }</span>
+<span class="l">}</span></code></pre></div><ul class="read-list"><li><span class="num">1</span><b>bucket_prefix</b>　バケットの名前の始まりの部分です。続きの文字は、作るときに付きます。</li><li><span class="num">2</span><b>tags</b>　バケットに付ける目印です。最初は <code>Course</code> の1つだけです。</li></ul><p>2つのファイルができたかを、<code>ls</code> と <code>cat</code> で確かめます。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>ls
+cat main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;main.tf&quot;, &quot;versions.tf&quot;, &quot;tfaws-plan-&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>main.tf  versions.tf
+resource "aws_s3_bucket" "main" {
+  bucket_prefix = "tfaws-plan-"
+
+  tags = {
+    Course = "tfaws"
+  }
+}</code></pre></div><div class="recap"><b>この節でできたこと</b>: この章の作業フォルダに、<code>versions.tf</code> と <code>main.tf</code> を置きました。</div></section><section id="step2"><h2 class="section-title"><span class="step-badge">STEP 2</span>バケットを作る</h2><div class="callout "><div class="c-head">ここでやること</div><p>この後の STEP で plan を読み比べるために、まずバケットを1つ作ります。いつもどおり、plan を読んでから apply します。</p></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform init</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;successfully initialized&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>Initializing the backend...
+Initializing provider plugins...
+- Finding hashicorp/aws versions matching "~&gt; 6.0"...
+- Installing hashicorp/aws v6.…
+…
+Terraform has been successfully initialized!
+…</code></pre></div><div class="callout warn2"><div class="c-head">予想してみよう</div><p><b>plan の集計行は、どうなるでしょうか</b></p><p class="note">動画では、ここで考える間を取ります。答えは、実行した結果で確かめます。</p></div><details class="fold"><summary><span>答え合わせ（実行した後に開く）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><p><code>Plan: 1 to add, 0 to change, 0 to destroy.</code> です。バケットを1つ新しく作るので、追加が1つです。</p></div></details><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform plan</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;1 to add, 0 to change, 0 to destroy&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>  # aws_s3_bucket.main will be created
+  + resource "aws_s3_bucket" "main" {
+      + acceleration_status         = (known after apply)
+…
+      + bucket_prefix               = "tfaws-plan-"
+…
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+…
+Note: You didn't use the -out option to save this plan, so Terraform can't guarantee to take exactly these actions if you run "terraform apply" now.</code></pre></div><p>集計行が予想どおりなら、apply します。確認の <code>Enter a value:</code> に <code>yes</code> と打って <code>Enter</code> を押します。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;input&quot;: &quot;yes&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform apply</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;Apply complete! Resources: 1 added&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>  Enter a value: yes
+
+aws_s3_bucket.main: Creating...
+aws_s3_bucket.main: Creation complete after 1s [id=tfaws-plan-…]
+
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.</code></pre></div><div class="recap"><b>この節でできたこと</b>: タグを1つ付けたバケットを作りました。ここから、コードを書き換えて plan を読みます。</div></section><section id="step3"><h2 class="section-title"><span class="step-badge">STEP 3</span>タグを足した plan を読む</h2><div class="callout "><div class="c-head">ここでやること</div><p>タグを1つ足すと、plan にどの記号が出るかを確かめます。作り直さずに設定だけを書き換える、その場の変更です。</p></div><p><code>main.tf</code> を開き、全部を選んで、次の中身に置き換えて保存します（<code>Owner</code> の行が増えます）。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/plan/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf<span class="kind edit">置き換える</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">resource "aws_s3_bucket" "main" {</span>
+<span class="l">  bucket_prefix = "tfaws-plan-"</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Course = "tfaws"</span>
+<span class="l">    Owner  = "team-a"</span>
+<span class="l">  }</span>
+<span class="l">}</span></code></pre></div><div class="callout warn2"><div class="c-head">予想してみよう</div><p><b>タグを1つ足した plan で、かたまりの先頭の resource の行の頭には、どの記号が付くでしょうか</b></p><p class="note">動画では、ここで考える間を取ります。答えは、実行した結果で確かめます。</p></div><details class="fold"><summary><span>答え合わせ（実行した後に開く）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><p>チルダ（<code>~</code>）です。かたまりの先頭は <code>will be updated in-place</code>（その場で変更される）、<code>tags</code> の行に <code>~</code>、その中の足したタグの行に <code>+</code> が付きます。すぐ下の <code>tags_all</code> の行にも、同じ変更が出ます。集計行は <code>0 to add, 1 to change, 0 to destroy</code> です。</p></div></details><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform plan</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;updated in-place&quot;, &quot;0 to add, 1 to change, 0 to destroy&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>  # aws_s3_bucket.main will be updated in-place
+  ~ resource "aws_s3_bucket" "main" {
+        id                          = "tfaws-plan-…"
+      ~ tags                        = {
+            "Course" = "tfaws"
+          + "Owner"  = "team-a"
+        }
+      ~ tags_all                    = {
+          + "Owner"  = "team-a"
+            # (1 unchanged element hidden)
+        }
+        # (14 unchanged attributes hidden)
+
+        # (3 unchanged blocks hidden)
+    }
+
+Plan: 0 to add, 1 to change, 0 to destroy.</code></pre></div><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li>集計行: 変更が1つで、追加と削除は0</li><li><code>~ tags</code> の行と、その中の <code>+ "Owner"</code> の行</li><li>すぐ下の <code>~ tags_all</code> の行にも、同じ <code>+ "Owner"</code> が出ること</li><li>元からある <code>"Course"</code> の行は記号なし（変わらない）。変わらない設定の行は省かれ、省いた数が <code># (14 unchanged attributes hidden)</code> のような英語の行に出ること</li></ul></div><p>ここでは apply しません。次の STEP で、名前を変えた plan と比べます。</p><div class="recap"><b>この節でできたこと</b>: タグを足すと、その場の変更（<code>~</code>）になることを確かめました。</div></section><section id="step4"><h2 class="section-title"><span class="step-badge">STEP 4</span>名前を変えた plan を読む</h2><div class="callout "><div class="c-head">ここでやること</div><p>バケットの名前の始まりの部分（<code>bucket_prefix</code>）を変えると、plan がどう変わるかを確かめます。S3 のバケットの名前は、作ったあとからは変えられない設定です。</p></div><p><code>main.tf</code> を開き、次の中身に置き換えて保存します（<code>bucket_prefix</code> が <code>tfaws-renamed-</code> になります）。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/plan/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf<span class="kind edit">置き換える</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">resource "aws_s3_bucket" "main" {</span>
+<span class="l">  bucket_prefix = "tfaws-renamed-"</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Course = "tfaws"</span>
+<span class="l">    Owner  = "team-a"</span>
+<span class="l">  }</span>
+<span class="l">}</span></code></pre></div><div class="callout warn2"><div class="c-head">予想してみよう</div><p><b>名前を変えた plan の集計行は、どうなるでしょうか</b></p><p class="note">動画では、ここで考える間を取ります。答えは、実行した結果で確かめます。</p></div><details class="fold"><summary><span>答え合わせ（実行した後に開く）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><p><code>Plan: 1 to add, 0 to change, 1 to destroy.</code> です。置き換え（<code>-/+</code>）は、今のバケットを消して新しく作るので、追加1と削除1に数えられます。</p></div></details><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform plan</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;must be replaced&quot;, &quot;forces replacement&quot;, &quot;1 to add, 0 to change, 1 to destroy&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>Terraform used the selected providers to generate the following execution plan. Resource actions are indicated with the following symbols:
+-/+ destroy and then create replacement
+
+Terraform will perform the following actions:
+
+  # aws_s3_bucket.main must be replaced
+-/+ resource "aws_s3_bucket" "main" {
+      + acceleration_status         = (known after apply)
+…
+      ~ bucket                      = "tfaws-plan-…" -&gt; (known after apply)
+…
+      ~ bucket_prefix               = "tfaws-plan-" -&gt; "tfaws-renamed-" # forces replacement
+…
+    }
+
+Plan: 1 to add, 0 to change, 1 to destroy.</code></pre></div><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li>集計行: 変更のつもりなのに、削除が1つある</li><li>画面を上に戻して（マウスのホイール）、かたまりの先頭の <code>must be replaced</code> と、行の頭の <code>-/+</code></li><li><code>bucket_prefix</code> の行の最後の <code># forces replacement</code>（この設定のせいで置き換えになる、という意味）</li></ul></div><p>この変更は<b>実行しません</b>。次の「自分で1つ」で、名前を <code>tfaws-plan-</code> に戻した中身を使います。</p><div class="callout warn2"><div class="c-head">自分で1つやってみよう</div><p><b>Course の値を tfaws から terraform に変えた plan で、Course の行の頭にはどの記号が付くでしょうか</b></p></div><p><code>main.tf</code> を開き、次の中身に置き換えて保存してから、plan を打ちます（名前は <code>tfaws-plan-</code> に戻り、<code>Course</code> の値だけが変わります）。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/plan/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf（自分で1つ）<span class="kind edit">置き換える</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">resource "aws_s3_bucket" "main" {</span>
+<span class="l">  bucket_prefix = "tfaws-plan-"</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Course = "terraform"</span>
+<span class="l">    Owner  = "team-a"</span>
+<span class="l">  }</span>
+<span class="l">}</span></code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform plan</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;\&quot;tfaws\&quot; -&gt; \&quot;terraform\&quot;&quot;, &quot;0 to add, 1 to change, 0 to destroy&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>      ~ tags                        = {
+          ~ "Course" = "tfaws" -&gt; "terraform"
+          + "Owner"  = "team-a"
+        }
+      ~ tags_all                    = {
+          ~ "Course" = "tfaws" -&gt; "terraform"
+          + "Owner"  = "team-a"
+        }
+…
+Plan: 0 to add, 1 to change, 0 to destroy.</code></pre></div><details class="fold"><summary><span>答えの例（やってみた後に開く）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><p>チルダ（<code>~</code>）です。値を変えた行には、左に変える前の値、<code>-&gt;</code> をはさんで右に変えたあとの値が出ます。タグの値は作り直さずに変えられるので、置き換えにはなりません。</p><p>確かめたら、<code>main.tf</code> を STEP 3 の中身（<code>Course = "tfaws"</code>）に戻して保存し、plan が変更1つ（<code>Owner</code> の追加だけ）に戻ることを確かめます。</p></div></details><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/plan/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf（STEP 3 の中身に戻す）<span class="kind edit">置き換える</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">resource "aws_s3_bucket" "main" {</span>
+<span class="l">  bucket_prefix = "tfaws-plan-"</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Course = "tfaws"</span>
+<span class="l">    Owner  = "team-a"</span>
+<span class="l">  }</span>
+<span class="l">}</span></code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform plan</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;0 to add, 1 to change, 0 to destroy&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>Plan: 0 to add, 1 to change, 0 to destroy.</code></pre></div><div class="recap"><b>この節でできたこと</b>: 名前を変えると置き換え（<code>-/+</code>）になり、原因は <code># forces replacement</code> の行で分かることを確かめました。<b>バケットは残したまま</b>、講義「危険な変更を apply の前に止める」を見てから STEP 5 に進みます。</div></section><section id="step5"><h2 class="section-title"><span class="step-badge">STEP 5</span>prevent_destroy で削除を止める</h2><div class="callout "><div class="c-head">ここでやること</div><p>消えてはいけないリソースに、削除を止める設定（<code>lifecycle</code> ブロックの <code>prevent_destroy</code>）を付け、<code>terraform destroy</code> が止まることを確かめます。</p></div><p>前の STEP から時間がたって CloudShell が切れていることがあるので、作業フォルダに移動して <code>terraform init</code> を打ってから始めます（何度打っても問題ありません）。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>cd ~/tfaws/plan
+terraform init</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;successfully initialized&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>Initializing the backend...
+Initializing provider plugins...
+- Reusing version 6.… of hashicorp/aws from the dependency lock file
+…
+Terraform has been successfully initialized!
+…</code></pre></div><p><code>main.tf</code> を開き、次の中身に置き換えて保存します（最後に <code>lifecycle</code> ブロックが増えます）。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/plan/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf<span class="kind edit">置き換える</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">resource "aws_s3_bucket" "main" {</span>
+<span class="l">  bucket_prefix = "tfaws-plan-"</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Course = "tfaws"</span>
+<span class="l">    Owner  = "team-a"</span>
+<span class="l">  }</span>
+<span class="l"></span>
+<span class="l">  lifecycle {</span>
+<span class="l">    prevent_destroy = true</span>
+<span class="l">  }</span>
+<span class="l">}</span></code></pre></div><div class="callout warn2"><div class="c-head">予想してみよう</div><p><b>prevent_destroy を付けたバケットで terraform destroy を打つと、どうなるでしょうか</b></p><p class="note">動画では、ここで考える間を取ります。答えは、実行した結果で確かめます。</p></div><details class="fold"><summary><span>答え合わせ（実行した後に開く）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><p>エラーで止まります。<code>Error: Instance cannot be destroyed</code>（このリソースは削除できない）と出て、何も消されません。止まるのは plan を作る時点なので、<code>yes</code> を聞かれることもありません。</p></div></details><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;rc&quot;: 1}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform destroy</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;Instance cannot be destroyed&quot;, &quot;prevent_destroy&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>  # aws_s3_bucket.main will be destroyed
+  - resource "aws_s3_bucket" "main" {
+…
+    }
+
+Plan: 0 to add, 0 to change, 1 to destroy.
+╷
+│ Error: Instance cannot be destroyed
+│
+│   on main.tf line 1:
+│    1: resource "aws_s3_bucket" "main" {
+│
+│ Resource aws_s3_bucket.main has lifecycle.prevent_destroy set, but the plan calls for this resource to be destroyed. To avoid this error and continue with the plan, either
+│ disable lifecycle.prevent_destroy or reduce the scope of the plan using the -target option.
+╵</code></pre></div><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li>削除の plan（集計行 <code>0 to add, 0 to change, 1 to destroy</code>）が表示されたあと、<code>yes</code> を聞かれる前に止まること</li><li><code>Error: Instance cannot be destroyed</code> の行</li><li>どのファイルの何行目のリソースか（<code>on main.tf line 1</code>）</li><li>理由の文の <code>lifecycle.prevent_destroy set</code>（削除を止める設定が付いている）</li></ul></div><div class="callout warn2"><div class="c-head">自分で1つやってみよう</div><p><b>prevent_destroy を付けたまま Owner の値を変えた plan は、止まるでしょうか</b></p></div><p><code>main.tf</code> を開き、次の中身に置き換えて保存してから、plan を打ちます（<code>Owner</code> の値が <code>team-b</code> になります）。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/plan/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf（自分で1つ）<span class="kind edit">置き換える</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">resource "aws_s3_bucket" "main" {</span>
+<span class="l">  bucket_prefix = "tfaws-plan-"</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Course = "tfaws"</span>
+<span class="l">    Owner  = "team-b"</span>
+<span class="l">  }</span>
+<span class="l"></span>
+<span class="l">  lifecycle {</span>
+<span class="l">    prevent_destroy = true</span>
+<span class="l">  }</span>
+<span class="l">}</span></code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform plan</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;0 to add, 1 to change, 0 to destroy&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>      ~ tags                        = {
+            "Course" = "tfaws"
+          + "Owner"  = "team-b"
+        }
+…
+Plan: 0 to add, 1 to change, 0 to destroy.</code></pre></div><details class="fold"><summary><span>答えの例（やってみた後に開く）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><p>止まりません。記号はチルダ（<code>~</code>）のその場の変更で、集計行は <code>0 to add, 1 to change, 0 to destroy</code> です。<code>prevent_destroy</code> が止めるのは、削除を含む plan（<code>destroy</code> や置き換え）だけです。</p><p>確かめたら、<code>main.tf</code> を上の中身（<code>Owner = "team-a"</code>）に戻して保存しておきます。</p></div></details><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/plan/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf（上の中身に戻す）<span class="kind edit">置き換える</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">resource "aws_s3_bucket" "main" {</span>
+<span class="l">  bucket_prefix = "tfaws-plan-"</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Course = "tfaws"</span>
+<span class="l">    Owner  = "team-a"</span>
+<span class="l">  }</span>
+<span class="l"></span>
+<span class="l">  lifecycle {</span>
+<span class="l">    prevent_destroy = true</span>
+<span class="l">  }</span>
+<span class="l">}</span></code></pre></div><div class="recap"><b>この節でできたこと</b>: <code>prevent_destroy</code> を付けると、<code>destroy</code> は実行される前に止まり、削除を含まない変更は止まらないことを確かめました。</div></section><section id="step6"><h2 class="section-title"><span class="step-badge">STEP 6</span>plan を保存して、そのまま実行する</h2><div class="callout "><div class="c-head">ここでやること</div><p>STEP 3 で足した <code>Owner</code> タグは、まだ AWS に反映していません。この変更を、plan をファイルに保存してから、保存した plan のとおりに実行します。</p></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform plan -out=tfplan</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;0 to add, 1 to change, 0 to destroy&quot;, &quot;Saved the plan to: tfplan&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>  # aws_s3_bucket.main will be updated in-place
+…
+Plan: 0 to add, 1 to change, 0 to destroy.
+
+──────────────────────────────
+
+Saved the plan to: tfplan
+
+To perform exactly these actions, run the following command to apply:
+    terraform apply "tfplan"</code></pre></div><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li>集計行が、変更1つだけであること（読んで承認する内容）</li><li><code>Saved the plan to: tfplan</code>（plan を <code>tfplan</code> というファイルに保存した）</li><li>これまでの plan の最後に出ていた <code>Note: You didn't use the -out option …</code>（保存していないので、apply で同じ動作になるとは限らない）が、今回は出ないこと</li></ul></div><div class="callout warn2"><div class="c-head">予想してみよう</div><p><b>保存した plan を terraform apply tfplan で実行すると、yes の確認は出るでしょうか</b></p><p class="note">動画では、ここで考える間を取ります。答えは、実行した結果で確かめます。</p></div><details class="fold"><summary><span>答え合わせ（実行した後に開く）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><p>出ません。保存した plan を読んで承認した、という扱いなので、すぐに実行されます。だからこそ、保存した plan は実行する前に必ず読みます。</p></div></details><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform apply tfplan</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;Apply complete! Resources: 0 added, 1 changed, 0 destroyed&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>aws_s3_bucket.main: Modifying... [id=tfaws-plan-…]
+aws_s3_bucket.main: Modifications complete after 0s [id=tfaws-plan-…]
+
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.</code></pre></div><p>保存した <code>tfplan</code> には、設定の値がそのまま含まれることがあります。使い終わったら消しておきます。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>rm tfplan
+ls</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;main.tf&quot;, &quot;terraform.tfstate&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>main.tf  terraform.tfstate  terraform.tfstate.backup  versions.tf</code></pre></div><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li><code>tfplan</code> が一覧から無くなったこと</li><li><code>terraform.tfstate</code> は、Terraform が作ったものを覚えておくファイルです。消しません</li></ul></div><div class="recap"><b>この節でできたこと</b>: plan を <code>-out</code> で保存すると、読んだ plan のとおりに、確認なしで実行されることを確かめました。</div></section><section id="step7"><h2 class="section-title"><span class="step-badge">STEP 7</span>prevent_destroy を外して、残さず消す</h2><div class="callout "><div class="c-head">ここでやること</div><p>本当に消したいときの順番（外す → plan で確かめる → 実行する）で、バケットを消します。</p></div><p><code>main.tf</code> を開き、<code>prevent_destroy</code> を <code>false</code> にした中身に置き換えて保存します。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/plan/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf<span class="kind edit">置き換える</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">resource "aws_s3_bucket" "main" {</span>
+<span class="l">  bucket_prefix = "tfaws-plan-"</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Course = "tfaws"</span>
+<span class="l">    Owner  = "team-a"</span>
+<span class="l">  }</span>
+<span class="l"></span>
+<span class="l">  lifecycle {</span>
+<span class="l">    prevent_destroy = false</span>
+<span class="l">  }</span>
+<span class="l">}</span></code></pre></div><p><code>terraform destroy</code> は、消す前に plan を表示して <code>yes</code> を聞きます。<b>消えるのが、このバケット1つだけか</b>を読んでから <code>yes</code> と打ちます。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;input&quot;: &quot;yes&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform destroy</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;will be destroyed&quot;, &quot;0 to add, 0 to change, 1 to destroy&quot;, &quot;Destroy complete! Resources: 1 destroyed&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>  # aws_s3_bucket.main will be destroyed
+  - resource "aws_s3_bucket" "main" {
+…
+    }
+
+Plan: 0 to add, 0 to change, 1 to destroy.
+
+Do you really want to destroy all resources?
+  Terraform will destroy all your managed infrastructure, as shown above.
+  There is no undo. Only 'yes' will be accepted to confirm.
+
+  Enter a value: yes
+
+aws_s3_bucket.main: Destroying... [id=tfaws-plan-…]
+aws_s3_bucket.main: Destruction complete after 0s
+
+Destroy complete! Resources: 1 destroyed.</code></pre></div><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li><code>yes</code> を打つ前に: かたまりの先頭の <code>will be destroyed</code> と、行の頭の <code>-</code>（削除）。消えるのがこのバケット1つだけか</li></ul></div><p>最後に、コンソールの S3 の「汎用バケット」の一覧を開き、<code>tfaws-plan-</code> で始まるバケットが残っていないことを確かめます。</p><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li>S3 の一覧に <code>tfaws-plan-</code> で始まるバケットが無いこと</li></ul></div><div class="recap"><b>この節でできたこと</b>: <code>prevent_destroy</code> を外し、plan で消えるものを確かめてから、バケットを残さず消しました。</div></section><div class="callout ok"><div class="c-head">このハンズオンでできたこと</div><ul class="checklist"><li>plan は、まず集計行から読む</li><li>タグを足すとその場の変更（<code>~</code>）、名前を変えると置き換え（<code>-/+</code>）になる</li><li>置き換えの原因は、<code># forces replacement</code> の付いた行で分かる</li><li><code>prevent_destroy</code> は、<code>destroy</code> も置き換えも止める。外すときは plan で確かめてから</li><li><code>plan -out</code> で保存した plan は、<code>yes</code> を聞かれずに実行される。使い終わったら消す</li></ul></div><div class="callout warn2"><div class="c-head">費用と後片付け</div><p>S3 のバケットは、中身が空ならほとんど費用はかかりません。STEP 7 で消したことを、S3 の一覧で必ず確かめてください。途中でやめるときも、<code>prevent_destroy</code> を <code>false</code> にしてから <code>terraform destroy</code> で消します。</p></div>
+<section id="faq"><h2 class="section-title">つまずきやすい点</h2><details class="faq"><summary>edit で開いたエディターに貼り付けても、前の中身が残っている</summary><p>貼り付ける前に、エディターの中をクリックしてから <code>Ctrl</code>＋<code>A</code>（Mac は <code>⌘</code>＋<code>A</code>）で全部を選びます。選んだ状態で貼り付けると、前の中身が置き換わります。保存（右上の保存のボタンか <code>Ctrl</code>＋<code>S</code>）を忘れずに。<code>cat main.tf</code> で中身を確かめられます。</p></details><details class="faq"><summary>plan の出力が長くて、上のほうが見えない</summary><p>ターミナルの画面の上でマウスのホイールを回すと、前の出力に戻れます。まず一番下の集計行を見てから、上に戻ってかたまりを読みます。</p></details><details class="faq"><summary>STEP 4 で、名前を変えたまま apply してしまった</summary><p>古いバケットが消え、<code>tfaws-renamed-</code> で始まる新しいバケットが作られています。このままだと、STEP 5 からの plan がすべて置き換えになり、資料のとおりに進めません。</p><p><code>main.tf</code> を STEP 3 の中身（<code>tfaws-plan-</code>）に戻して保存し、もう一度 <code>terraform apply</code> を実行して、<code>tfaws-plan-</code> のバケットに戻してから続けます。このとき <code>Owner</code> タグも反映されるので、STEP 6 の plan は <code>No changes.</code>（変更なし）になります。STEP 6 は読むだけにして、STEP 7 に進んでかまいません。</p></details><details class="faq"><summary>STEP 7 の destroy で、まだ Instance cannot be destroyed と出る</summary><p><code>main.tf</code> の <code>prevent_destroy</code> が <code>true</code> のままか、保存されていません。<code>cat main.tf</code> で <code>false</code> になっていることを確かめてから、もう一度実行します。</p></details><details class="faq"><summary>CloudShell が切れた・開き直した</summary><details class="fold"><summary><span>CloudShell が切れた・開き直したとき</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><p>CloudShell は、操作しない時間が続くと切れます。ページを開き直すか、「アクション」→「再起動」でつながり直します。</p><p><b>ホームのファイル（作業フォルダ・<code>~/bin</code> の Terraform・<code>~/.bashrc</code> の設定）は残ります。</b>一方、AWS のプロバイダーを置いている <code>/tmp</code> は消えるので、作業フォルダに移動して <code>terraform init</code> を実行し直してから続けます。</p><div class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>cd ~/tfaws/plan
+terraform init</code></pre></div><p><code>apply</code> や <code>destroy</code> の途中で切れたときも、AWS の側の作成・削除は進んでいることがあります。すぐに同じコマンドを打ち直さず、<code>terraform plan</code> で今の状態を確かめてから進めます。</p></div></details></details><details class="faq"><summary>apply で <code>AccessDenied</code>（<code>s3:CreateBucket</code> など）が出る</summary><p>CloudShell は、サインインした人の権限で動きます。その人に S3 を作る権限がありません。配布資料の index の第0章「始める前の準備」の権限の一覧を付けてから、もう一度 <code>terraform apply</code> を実行します。会社のアカウントでは、管理者に相談してください。</p></details></section>
+<h3 class="sub-title">確認に使った公式情報（2026-11-18 確認）</h3>
+<ol class="src"><li>Terraform: Command: plan: <a href="https://developer.hashicorp.com/terraform/cli/commands/plan" target="_blank" rel="noopener">https://developer.hashicorp.com/terraform/cli/commands/plan</a></li><li>Terraform: The lifecycle meta-argument: <a href="https://developer.hashicorp.com/terraform/language/meta-arguments/lifecycle" target="_blank" rel="noopener">https://developer.hashicorp.com/terraform/language/meta-arguments/lifecycle</a></li><li>Terraform: Command: apply（Saved plan mode）: <a href="https://developer.hashicorp.com/terraform/cli/commands/apply" target="_blank" rel="noopener">https://developer.hashicorp.com/terraform/cli/commands/apply</a></li><li>AWS: AWS CloudShell: <a href="https://docs.aws.amazon.com/cloudshell/latest/userguide/welcome.html" target="_blank" rel="noopener">https://docs.aws.amazon.com/cloudshell/latest/userguide/welcome.html</a></li></ol>
+<footer>ハンズオン：「plan を読む」 / 確認日: 2026-11-18 / 撮影・確認の環境: AWS CloudShell（東京リージョン）・Terraform 1.17 系（確認は 1.17.2）・AWS プロバイダー 6 系（確認は 6.73.0）。完成時点のコードは、配布資料の章のフォルダにあります（このハンズオンの動画と同じ中身）。バケットの名前の後ろの文字・時刻・ID は、人ごと・実行ごとに違います。コンソールの画面・コマンドの表示・料金は、更新で変わることがあります。最新の情報は AWS と HashiCorp の公式ドキュメントでご確認ください。バージョンと料金の最新情報は、配布資料の index の第0章「バージョンと料金の最新情報」にあります。</footer>
+</div>
+<script>
+function copyText(btn){
+  const box = btn.closest('.code-block, .prompt');
+  const code = box.querySelector('pre code');
+  const text = code.innerText.replace(/\n$/, '');
+  const done = () => { btn.textContent = 'コピーしました'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'コピー'; btn.classList.remove('copied'); }, 1800); };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done, () => fallback(text, done));
+  } else { fallback(text, done); }
+}
+function fallback(text, done){
+  const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+  document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } finally { document.body.removeChild(t); }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# ラボ1 中身の入ったバケットで destroy が止まる
+# 1. バケットを作り、名前を変数 B に控えておく
+cd ~/tfaws_ex4/lab1
+terraform init
+terraform apply
+B=$(terraform output -raw bucket_name)
+echo $B
+
+# 2. アプリがファイルを置いた、という状況を作る（Terraform を使わずにファイルを置く）
+echo 'monthly report' > report.txt
+aws s3 cp report.txt s3://$B/ --no-progress
+
+# 3. 片付けようとする（ここで何が起きるかを確かめる）
+terraform destroy

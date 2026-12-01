@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>演習1 コードを読んで、作られるものを予想しよう｜Terraform × AWS 入門</title>
+<style>
+  :root{
+    --navy:#1F3864; --navy-light:#2E5395; --accent:#F4B400; --bg:#F5F7FA;
+    --card:#FFFFFF; --border:#DDE3EC; --text:#26313F; --muted:#5B6B7C;
+    --hint-bg:#FFF8E1; --hint-border:#F0C244; --given-bg:#EEF3FA;
+    --code-bg:#1E2530; --code-text:#E8ECF1; --code-border:#333B47;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,メイリオ,Noto Sans CJK JP,Arial,sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.75; font-size:16px;
+  }
+  header.hero{
+    background:linear-gradient(135deg,var(--navy) 0%, var(--navy-light) 100%);
+    color:#fff; padding:36px 24px 30px;
+  }
+  header.hero .eyebrow{font-size:13px; letter-spacing:.08em; opacity:.8; margin-bottom:6px;}
+  header.hero h1{margin:0 0 10px; font-size:26px;}
+  header.hero p{margin:0; opacity:.92; font-size:14px;}
+  .wrap{max-width:920px; margin:0 auto; padding:0 20px 80px;}
+  .goal-box{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:20px 24px; margin-top:-20px; box-shadow:0 4px 14px rgba(31,56,100,.08);
+  }
+  .goal-box h2{font-size:15px; color:var(--navy); margin:0 0 8px;}
+  .goal-box ul{margin:0; padding-left:20px;}
+  section{margin-top:40px;}
+  h2.section-title{
+    font-size:20px; color:var(--navy); border-bottom:3px solid var(--navy);
+    padding-bottom:8px; margin-bottom:18px;
+  }
+  h3.sub-title{
+    font-size:16px; color:var(--navy-light); margin:26px 0 10px;
+    padding-left:10px; border-left:5px solid var(--navy-light);
+  }
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:20px 24px; margin-bottom:16px;
+  }
+  .given{background:var(--given-bg); border:1px solid #C9D9EF;}
+  .given .tag{
+    display:inline-block; background:var(--navy); color:#fff; font-size:11px;
+    padding:2px 10px; border-radius:12px; margin-bottom:10px;
+  }
+  .term{color:var(--navy); font-weight:700;}
+  table{border-collapse:collapse; width:100%; margin:10px 0 4px; font-size:14px;}
+  th,td{border:1px solid var(--border); padding:8px 10px; text-align:left;}
+  th{background:var(--navy); color:#fff; font-weight:600;}
+  tr:nth-child(even) td{background:#FAFBFD;}
+  .task-box{
+    background:#fff; border:1.5px solid var(--navy-light); border-radius:10px;
+    padding:20px 24px; margin:16px 0;
+  }
+  .task-box .task-label{
+    display:inline-block; background:var(--accent); color:#3A2A00; font-weight:700;
+    font-size:12px; padding:3px 12px; border-radius:12px; margin-bottom:10px;
+  }
+  .task-box .file-ref{
+    display:inline-block; background:#EAF1FB; color:var(--navy); font-size:13px;
+    padding:6px 12px; border-radius:6px; margin-top:6px; font-family:Consolas,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;
+  }
+  .os-tabs{display:flex; gap:10px; margin-bottom:14px;}
+  .os-tabs span{
+    background:var(--given-bg); border:1px solid #C9D9EF; color:var(--navy);
+    font-weight:700; font-size:13px; padding:5px 14px; border-radius:14px;
+  }
+  details.hint{
+    background:var(--hint-bg); border:1px solid var(--hint-border); border-radius:8px;
+    margin-top:12px; padding:2px 16px;
+  }
+  details.hint summary{
+    cursor:pointer; font-weight:700; color:#7A5B00; padding:10px 0; list-style:none;
+  }
+  details.hint summary::-webkit-details-marker{display:none;}
+  details.hint summary::before{content:"\1F4A1 "; }
+  details.hint[open] summary{border-bottom:1px solid var(--hint-border); margin-bottom:10px;}
+  details.hint p{margin:0 0 12px; font-size:14.5px;}
+  .note{font-size:13px; color:var(--muted);}
+  ol.steps{padding-left:22px;}
+  ol.steps li{margin-bottom:8px;}
+  .checklist{list-style:none; padding:0; margin:0;}
+  .checklist li{
+    padding:10px 14px; border:1px solid var(--border); border-radius:8px;
+    margin-bottom:8px; background:#fff;
+  }
+  .checklist li::before{content:"\2610 "; color:var(--navy-light); font-weight:700;}
+  .code-block .hl{color:#8FCAD2; font-weight:700;}
+  .code-block .cmt{color:#8B98A8;}
+
+  figure{margin:18px 0; text-align:center;}
+  figure svg{max-width:100%; height:auto; border:1px solid #D7E3E6; border-radius:8px; background:#fff;}
+  figcaption{font-size:13px; color:#5A6B75; margin-top:8px;}
+  code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace; background:#EEF3FA; padding:1px 5px; border-radius:4px;}
+
+  @media (max-width:640px){ table{font-size:12.5px;} th,td{padding:6px 7px;} }
+
+  /* ===== 折りたたみ（details.hint／details.faq）を「開ける」と分かるようにする（2026-09-25 ユーザー指摘・2-3 と同じ対策） ===== */
+  details.hint summary, details.faq summary{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  details.hint summary::after, details.faq summary::after{
+    content:"クリックして開く ▼"; margin-left:auto; white-space:nowrap;
+    font-size:12px; font-weight:700; color:#fff; background:#B07D00;
+    border-radius:12px; padding:3px 12px;
+  }
+  details.faq summary::after{background:#2E5395;}
+  details.hint[open] summary::after, details.faq[open] summary::after{content:"閉じる ▲"; background:#8A96A0;}
+  details.hint:not([open]):hover{box-shadow:0 2px 8px rgba(122,91,0,.25);}
+  details.faq:not([open]):hover{box-shadow:0 2px 8px rgba(31,56,100,.18);}
+  details.hint summary:hover, details.faq summary:hover{text-decoration:underline;}
+  details.hint summary:focus-visible, details.faq summary:focus-visible{outline:3px solid #1E7F8C; outline-offset:2px; border-radius:4px;}
+
+  /* ===== 演習1・2 で追加 ===== */
+  code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace; background:#EEF1F5; border:1px solid #DDE3EC;
+       border-radius:4px; padding:0 5px; font-size:.92em; word-break:break-all;}
+  .given code{background:#fff;}
+  ul{padding-left:22px;}
+:root{--navy:#1F3864;--navy-light:#2E5395;--accent:#F4B400;--bg:#F5F7FA;--card:#FFFFFF;--border:#DDE3EC;--text:#26313F;--muted:#5B6B7C;--hint-bg:#FFF8E1;--hint-border:#F0C244;--given-bg:#EEF3FA;--code-bg:#1E2530;--code-text:#E8ECF1;--code-border:#333B47;--danger:#B3261E;--danger-bg:#FDECEA;--ok:#1E7F4C;--ok-bg:#E8F5EE;--teal:#1E7F8C;--teal-bg:#EAF6F7}
+/* コードブロック */
+.code-block{margin:12px 0 16px;border-radius:8px;overflow:hidden;border:1px solid var(--code-border);background:var(--code-bg)}
+.code-head{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#2A323F;color:#C9D2DE;padding:6px 12px;font-size:12.5px;font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace}
+.code-head .label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.code-head .kind{font-family:"Meiryo",sans-serif;font-size:11px;background:#475569;color:#fff;border-radius:10px;padding:1px 8px}
+.code-head .kind.new{background:var(--teal)}
+.code-head .kind.edit{background:#8A5A00}
+.copy-btn{background:#475569;color:#fff;border:none;padding:3px 12px;border-radius:4px;font-size:12px;cursor:pointer;white-space:nowrap;font-family:"Meiryo",sans-serif}
+.copy-btn:hover{background:var(--teal)}
+.copy-btn.copied{background:var(--ok)}
+.code-block pre{margin:0;padding:12px 16px;overflow-x:auto;color:var(--code-text);font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;font-size:13.5px;line-height:1.7}
+.code-block pre code{background:none;padding:0;color:inherit;font-size:inherit;word-break:normal;white-space:pre}
+.code-block.numbered pre code{counter-reset:ln}
+.code-block.numbered .l{counter-increment:ln}
+.code-block.numbered .l::before{content:counter(ln);display:inline-block;width:2.2em;margin-right:1em;text-align:right;color:#6B7686;user-select:none}
+.code-block .cm{color:#8FB58F}
+.code-block.cmd{background:#0F172A}
+.code-block.out{background:#F3F4F6;border-color:var(--border)}
+.code-block.out .code-head{background:#E2E8F0;color:#475569}
+.code-block.out pre{color:#1F2937}
+.code-block.secret{border:2px solid var(--danger)}
+.code-block.secret .code-head{background:#5B1B17;color:#FDECEA}
+/* AI への指示の例 */
+.prompt{border:1px solid #BFD8DC;border-left:6px solid var(--teal);background:var(--teal-bg);border-radius:0 8px 8px 0;margin:12px 0 16px}
+.prompt .p-head{display:flex;justify-content:space-between;align-items:center;padding:8px 14px 0;font-size:13px;font-weight:700;color:var(--teal)}
+.prompt pre{margin:0;padding:6px 16px 14px;white-space:pre-wrap;font-family:"Meiryo","Hiragino Kaku Gothic ProN",sans-serif;font-size:14.5px;line-height:1.75;color:var(--text)}
+.prompt pre code{background:none;padding:0;font-family:inherit;font-size:inherit;word-break:normal}
+/* 補足 */
+.callout{border-left:5px solid var(--teal);background:var(--teal-bg);padding:10px 16px;margin:12px 0;border-radius:0 8px 8px 0;font-size:14.5px}
+.callout.warn2{border-color:#D97706;background:#FFFBEB}
+.callout.danger{border-color:var(--danger);background:var(--danger-bg)}
+.callout.ok{border-color:var(--ok);background:var(--ok-bg)}
+.callout .c-head{font-weight:700;font-size:13px;margin-bottom:2px;color:var(--teal)}
+.callout.warn2 .c-head{color:#92400E}
+.callout.danger .c-head{color:var(--danger)}
+.callout.ok .c-head{color:var(--ok)}
+.callout p{margin:.2em 0}
+.callout ul{margin:.3em 0;padding-left:20px}
+.read-list{list-style:none;padding:0;margin:8px 0}
+.read-list li{position:relative;padding:8px 12px 8px 44px;border-bottom:1px dashed var(--border);font-size:15px}
+.read-list li .num{position:absolute;left:6px;top:9px;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:26px}
+
+.tbl{overflow-x:auto}
+details.fold{background:#fff;border:1px solid var(--border);border-radius:8px;margin:10px 0}
+details.fold>summary{cursor:pointer;list-style:none;padding:10px 16px;font-weight:700;color:var(--navy);display:flex;justify-content:space-between;align-items:center;gap:10px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .open-badge{flex-shrink:0;font-size:12px;font-weight:700;background:var(--given-bg);color:var(--navy-light);border:1px solid #C9D9EF;border-radius:12px;padding:1px 10px}
+details.fold[open]>summary .open-badge{background:var(--navy-light);color:#fff}
+details.fold>.fold-body{padding:0 16px 12px}
+.os{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.os>div{min-width:0}
+.os>div>.os-name{font-size:13px;font-weight:700;color:var(--navy);margin:6px 0 -6px}
+code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;background:#EEF1F5;border:1px solid #DDE3EC;border-radius:4px;padding:0 5px;font-size:.92em;overflow-wrap:anywhere}
+.code-block pre code, .prompt pre code{border:none}
+.given code{background:#fff}
+ul{padding-left:22px}
+table{border-collapse:collapse;width:100%;margin:10px 0 4px;font-size:14px}
+th,td{border:1px solid #DDE3EC;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#1F3864;color:#fff;font-weight:600}
+.predict td:last-child{width:120px}
+.sev{display:inline-block;border-radius:10px;padding:0 9px;font-size:12px;font-weight:700;color:#fff}
+.sev.h{background:#B3261E}.sev.m{background:#B7791F}.sev.l{background:#5B6B7C}
+.prompt pre,.prompt pre code{font-family:"Meiryo","メイリオ","Noto Sans CJK JP",sans-serif}
+.copy-btn,.code-head .kind{font-family:"Meiryo","メイリオ","Noto Sans CJK JP",sans-serif}
+@media print{.copy-btn{display:none}details{display:block}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap" style="padding:0;"><div class="eyebrow">Terraform × AWS 入門　第2章　演習1</div><h1>演習1　コードを読んで、作られるものを予想しよう</h1><p>対象：第2章（第2章の講義・第2章のハンズオン）　｜　所要時間の目安：20分　｜　費用：なし（AWS に接続しなくても解けます）</p></div></header><div class="wrap"><div class="goal-box"><h2>この演習の目標</h2><ul><li>Terraform のコードを読み、<b>作られるリソースの数と主な設定</b>を予想できる</li><li>参照（<code>aws_s3_bucket.reports.id</code> など）と <code>depends_on</code> から、<b>作られる順番・消される順番</b>を説明できる</li><li>AI が書いた「動くかもしれないが問題のあるコード」の問題点を指摘できる</li></ul></div><section><h2 class="section-title">演習の進め方</h2><div class="task-box"><span class="task-label">やること</span><ol class="steps"><li>問題1〜3 のコードを読み、下の「予想シート」の4つの欄を埋める</li><li>問題4 の AI が書いたコードを読み、問題点をできるだけ多く書き出す</li><li>解説資料で、実際の plan の出力と見比べて答え合わせをする</li></ol><p class="file-ref">配布物／tfaws_ex1（q1_reports・q2_web_sg・q3_site・q4_ai_draft）</p><p class="note">※AWS に接続しなくても解けます。plan の出力は解説資料に載せています。</p><p class="note">※余裕があれば、CloudShell で plan まで実行して確かめても構いません（最後の「任意」を参照）。<b>apply はしません</b>。</p></div></section><section><h2 class="section-title">予想シート（問題1〜3 で埋める欄）</h2><div class="tbl"><table><tr><th style="width:26%">欄</th><th>書くこと</th></tr><tr><td>① 作られるリソース</td><td>resource ブロックの種類と名前、全部でいくつか（plan の最後の「Plan: N to add」の N を予想）</td></tr><tr><td>② 主な設定</td><td>名前・公開の範囲・中身など、作られた後に効いてくる設定</td></tr><tr><td>③ 作られる順番</td><td>どれが先で、どれが後か。理由（どの参照があるから）も書く</td></tr><tr><td>④ 消される順番</td><td>destroy したとき、どれが先に消えるか</td></tr></table></div></section><section><h2 class="section-title">問題1　レポート用のバケット</h2><p>バケットと、その設定を別々のリソースで書いたコードです（第2章の後半のハンズオンと同じ書き方）。</p><div class="code-block numbered "><div class="code-head"><span class="label">q1_reports/main.tf</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">provider "aws" {</span>
+<span class="l">  region = "ap-northeast-1"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket" "reports" {</span>
+<span class="l">  bucket_prefix = "tfaws-ex1-reports-"</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Course = "tfaws"</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket_versioning" "reports" {</span>
+<span class="l">  bucket = aws_s3_bucket.reports.id</span>
+<span class="l"></span>
+<span class="l">  versioning_configuration {</span>
+<span class="l">    status = "Enabled"</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket_public_access_block" "reports" {</span>
+<span class="l">  bucket = aws_s3_bucket.reports.id</span>
+<span class="l"></span>
+<span class="l">  block_public_acls       = true</span>
+<span class="l">  block_public_policy     = true</span>
+<span class="l">  ignore_public_acls      = true</span>
+<span class="l">  restrict_public_buckets = true</span>
+<span class="l">}</span></code></pre></div><details class="hint"><summary>ヒント：どこを見る？</summary><ul><li><code>resource</code> ブロックはいくつありますか</li><li><code>bucket = aws_s3_bucket.reports.id</code> は、何を待たないと決まらない値でしょうか</li><li>バケットの名前は、コードのどこで決まりますか（全部は決まっていません）</li></ul></details></section><section><h2 class="section-title">問題2　Web サーバー用のセキュリティグループ</h2><p>既定の VPC の中に、セキュリティグループと、入口・出口のルールを作るコードです。</p><p><b>読み方のメモ</b>：ルールの <code>from_port</code>・<code>to_port</code> は、通す入口の番号（ポート番号）です。80番は Web（HTTP）、22番はサーバーの管理用の SSH です。<code>cidr_ipv4</code> は、通してよい相手の IP アドレスの範囲です。<code>203.0.113.0/24</code> は 203.0.113.0〜203.0.113.255、<code>/32</code> は IP アドレス1つ、<code>0.0.0.0/0</code> はインターネットのすべてです。<code>ip_protocol = "-1"</code> は、すべての種類の通信を表します。くわしくは、第4章の講義「セキュリティグループのルールとポート番号」で扱います。</p><div class="code-block numbered "><div class="code-head"><span class="label">q2_web_sg/main.tf</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">provider "aws" {</span>
+<span class="l">  region = "ap-northeast-1"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">data "aws_vpc" "default" {</span>
+<span class="l">  default = true</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_security_group" "web" {</span>
+<span class="l">  name        = "tfaws-ex1-web-sg"</span>
+<span class="l">  description = "Allow HTTP from the office"</span>
+<span class="l">  vpc_id      = data.aws_vpc.default.id</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_vpc_security_group_ingress_rule" "http" {</span>
+<span class="l">  security_group_id = aws_security_group.web.id</span>
+<span class="l">  from_port         = 80</span>
+<span class="l">  to_port           = 80</span>
+<span class="l">  ip_protocol       = "tcp"</span>
+<span class="l">  cidr_ipv4         = "203.0.113.0/24"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_vpc_security_group_egress_rule" "all" {</span>
+<span class="l">  security_group_id = aws_security_group.web.id</span>
+<span class="l">  ip_protocol       = "-1"</span>
+<span class="l">  cidr_ipv4         = "0.0.0.0/0"</span>
+<span class="l">}</span></code></pre></div><details class="hint"><summary>ヒント：data は作られる？</summary><p><code>data</code> ブロックは、AWS にすでにあるものを<b>読む</b>だけです。plan の「to add」の数に入るでしょうか。</p></details><details class="hint"><summary>ヒント：誰がアクセスできる？</summary><p>入口のルールの <code>cidr_ipv4</code> と、出口のルールの <code>ip_protocol = "-1"</code> は、それぞれ何を意味するでしょうか。</p></details></section><section><h2 class="section-title">問題3　ページを置くバケット</h2><p>バケットと、その中に置くファイル2つを作るコードです。<code>depends_on</code> が1か所に書かれています。</p><div class="code-block numbered "><div class="code-head"><span class="label">q3_site/main.tf</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">provider "aws" {</span>
+<span class="l">  region = "ap-northeast-1"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket" "site" {</span>
+<span class="l">  bucket_prefix = "tfaws-ex1-site-"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_object" "index" {</span>
+<span class="l">  bucket       = aws_s3_bucket.site.id</span>
+<span class="l">  key          = "index.html"</span>
+<span class="l">  content      = "&lt;h1&gt;Hello from Terraform&lt;/h1&gt;"</span>
+<span class="l">  content_type = "text/html"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_object" "notice" {</span>
+<span class="l">  bucket       = aws_s3_bucket.site.id</span>
+<span class="l">  key          = "notice.txt"</span>
+<span class="l">  content      = "index.html is ready"</span>
+<span class="l">  content_type = "text/plain"</span>
+<span class="l"></span>
+<span class="l">  depends_on = [aws_s3_object.index]</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">output "bucket_name" {</span>
+<span class="l">  value = aws_s3_bucket.site.bucket</span>
+<span class="l">}</span></code></pre></div><details class="hint"><summary>ヒント：2つのファイルの順番</summary><p><code>index</code> と <code>notice</code> は、どちらもバケットを参照しています。<code>depends_on</code> が無かったら、2つの順番はどうなるでしょうか。</p></details><details class="hint"><summary>ヒント：output は作られる？</summary><p><code>output</code> は、リソースではありません。plan のどこに表示されるでしょうか。</p></details></section><section><h2 class="section-title">問題4　AI が書いたコードの問題点</h2><p>AI に「S3 のバケットと、管理用のセキュリティグループを作って」と頼んだら、次のコードが出てきました。<b>問題点をできるだけ多く</b>、理由とあわせて書き出してください。</p><p>セキュリティグループのルールの読み方は、問題2 の「読み方のメモ」を見てください。</p><div class="code-block numbered "><div class="code-head"><span class="label">q4_ai_draft/main.tf</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l"><span class="cm"># AI に「S3 のバケットと、管理用のセキュリティグループを作って」と頼んで出てきたコード</span></span>
+<span class="l">provider "aws" {</span>
+<span class="l">  region     = "ap-northeast-1"</span>
+<span class="l">  access_key = "AKIAIOSFODNN7EXAMPLE"</span>
+<span class="l">  secret_key = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket" "data" {</span>
+<span class="l">  bucket = "my-company-data"</span>
+<span class="l">  acl    = "public-read"</span>
+<span class="l"></span>
+<span class="l">  versioning {</span>
+<span class="l">    enabled = true</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_security_group" "admin" {</span>
+<span class="l">  name        = "admin-sg"</span>
+<span class="l">  description = "Admin access"</span>
+<span class="l"></span>
+<span class="l">  ingress {</span>
+<span class="l">    from_port   = 22</span>
+<span class="l">    to_port     = 22</span>
+<span class="l">    protocol    = "tcp"</span>
+<span class="l">    cidr_blocks = ["0.0.0.0/0"]</span>
+<span class="l">  }</span>
+<span class="l">}</span></code></pre></div><details class="hint"><summary>ヒント：4つの観点</summary><ul><li>秘密の情報がコードに書かれていないか</li><li>公開しすぎていないか（誰でも読める・誰でも入れる）</li><li>古い書き方になっていないか（講義「AI に Terraform を書かせるコツと確かめ方」）</li><li>バージョンの固定や名前の付け方など、繰り返し使うときに困らないか</li></ul></details></section><section><h2 class="section-title">任意　CloudShell で plan まで確かめる</h2><p>配布物の <code>tfaws_ex1.zip</code> を CloudShell にアップロードし（右上の「アクション」→「ファイルのアップロード」）、展開してから、問題のフォルダで plan を実行します。<b>apply はしないでください</b>（問題4 は、わざと問題のあるコードです）。</p><div class="code-block  cmd"><div class="code-head"><span class="label">ターミナル</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>cd ~
+unzip -o tfaws_ex1.zip
+cd ~/tfaws_ex1/q1_reports
+terraform init
+terraform plan</code></pre></div><p>ほかの問題は、<code>cd ../q2_web_sg</code> のようにフォルダを移って、同じく <code>terraform init</code> → <code>terraform plan</code> を実行します。</p></section><section><h2 class="section-title">自己チェックポイント</h2><ul class="checklist"><li>問題1〜3 で、「to add」の数を予想した（data と output は数えない）</li><li>作られる順番を、参照を理由にして説明できた</li><li>問題4 で、秘密の情報・公開しすぎ・古い書き方の3つを含めて、問題点を書き出した</li></ul></section></div>
+<script>
+function copyText(btn){
+  const box = btn.closest('.code-block, .prompt');
+  const code = box.querySelector('pre code');
+  const text = code.innerText.replace(/\n$/, '');
+  const done = () => { btn.textContent = 'コピーしました'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'コピー'; btn.classList.remove('copied'); }, 1800); };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done, () => fallback(text, done));
+  } else { fallback(text, done); }
+}
+function fallback(text, done){
+  const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+  document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } finally { document.body.removeChild(t); }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ハンズオン：変数と2つの環境｜Terraform × AWS 入門 〜Infrastructure as Code を手を動かして身につける〜</title>
+<style>
+:root{--navy:#1F3864;--navy-light:#2E5395;--accent:#F4B400;--bg:#F5F7FA;--card:#FFFFFF;--border:#DDE3EC;--text:#26313F;--muted:#5B6B7C;--hint-bg:#FFF8E1;--hint-border:#F0C244;--given-bg:#EEF3FA;--code-bg:#1E2530;--code-text:#E8ECF1;--code-border:#333B47;--danger:#B3261E;--danger-bg:#FDECEA;--ok:#1E7F4C;--ok-bg:#E8F5EE;--teal:#1E7F8C;--teal-bg:#EAF6F7}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Meiryo","メイリオ","Hiragino Kaku Gothic ProN","Yu Gothic",Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.8;font-size:16px}
+header.hero{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-light) 100%);color:#fff;padding:36px 24px 34px}
+header.hero .inner{max-width:960px;margin:0 auto}
+header.hero .eyebrow{font-size:13px;letter-spacing:.08em;opacity:.85;margin-bottom:6px}
+header.hero h1{margin:0 0 12px;font-size:27px;line-height:1.4}
+header.hero p{margin:0 0 14px;opacity:.92;font-size:14.5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:3px 12px;font-size:12.5px}
+.asof-badge{background:var(--accent);color:#3A2A00;border-radius:14px;padding:3px 12px;font-size:12.5px;font-weight:700}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px 90px}
+.goal-box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px 24px;margin-top:-18px;box-shadow:0 4px 14px rgba(31,56,100,.08)}
+.goal-box h2{font-size:15px;color:var(--navy);margin:0 0 8px}
+.goal-box ul{margin:0;padding-left:20px}
+.warn{background:var(--danger-bg);border:1.5px solid #E6A7A2;border-radius:10px;padding:16px 22px;margin-top:18px}
+.warn h2{margin:0 0 6px;font-size:15px;color:var(--danger)}
+.warn ul{margin:0;padding-left:20px;font-size:14.5px}
+.overview{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px 24px;margin-top:22px}
+.overview h2{font-size:18px;color:var(--navy);margin:0 0 8px}
+.overview p{margin:.5em 0;font-size:15px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:16px 0}
+.flow .node{flex:1 1 100px;background:var(--given-bg);border:1px solid #C9D9EF;border-radius:8px;padding:10px 8px;font-size:13.5px;text-align:center}
+.flow .node b{display:block;color:var(--navy);margin-bottom:2px}
+.flow .arrow{align-self:center;color:var(--navy-light);font-weight:700;font-size:20px}
+section{margin-top:48px}
+h2.section-title{font-size:20px;color:var(--navy);border-bottom:3px solid var(--navy);padding-bottom:8px;margin-bottom:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.step-badge{display:inline-block;background:var(--teal);color:#fff;font-size:12px;font-weight:700;padding:3px 11px;border-radius:12px;letter-spacing:.04em}
+h3.sub-title{font-size:16px;color:var(--navy-light);margin:30px 0 10px;padding-left:10px;border-left:5px solid var(--navy-light)}
+h4{font-size:15px;color:var(--navy);margin:18px 0 6px}
+p{margin:.55em 0}
+.intro{background:#F0F6FB;border:1px solid #C9D9EF;border-radius:10px;padding:16px 22px;margin-bottom:18px}
+.intro .intro-head{font-size:13px;font-weight:700;color:var(--navy-light);letter-spacing:.05em;margin:0 0 6px}
+.intro p{margin:.5em 0;font-size:15px}
+.intro dl{margin:10px 0 2px;display:grid;grid-template-columns:11em 1fr;gap:6px 12px;font-size:14.5px}
+.intro dt{font-weight:700;color:var(--navy)}
+.intro dd{margin:0}
+.recap{background:var(--ok-bg);border:1px solid #B5DCC6;border-radius:8px;padding:10px 16px;margin-top:18px;font-size:14.5px}
+.recap b{color:var(--ok)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 22px;margin:12px 0}
+.tag{display:inline-block;background:var(--navy);color:#fff;font-size:11px;padding:2px 10px;border-radius:12px;margin-right:6px;vertical-align:middle}
+.tag.new{background:var(--teal)}
+.tag.edit{background:#8A5A00}
+.tag.opt{background:#6B7280}
+.term{color:var(--navy);font-weight:700}
+table{border-collapse:collapse;width:100%;margin:10px 0 4px;font-size:14px}
+th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--navy);color:#fff;font-weight:600}
+tr:nth-child(even) td{background:#FAFBFD}
+.tbl{overflow-x:auto}
+.note{font-size:13px;color:var(--muted)}
+code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;background:#EEF1F5;border-radius:4px;padding:0 4px;font-size:.92em;overflow-wrap:anywhere}
+a{color:var(--navy-light)}
+/* コードブロック */
+.code-block{margin:12px 0 16px;border-radius:8px;overflow:hidden;border:1px solid var(--code-border);background:var(--code-bg)}
+.code-head{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#2A323F;color:#C9D2DE;padding:6px 12px;font-size:12.5px;font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace}
+.code-head .label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.code-head .kind{font-family:"Meiryo",sans-serif;font-size:11px;background:#475569;color:#fff;border-radius:10px;padding:1px 8px}
+.code-head .kind.new{background:var(--teal)}
+.code-head .kind.edit{background:#8A5A00}
+.copy-btn{background:#475569;color:#fff;border:none;padding:3px 12px;border-radius:4px;font-size:12px;cursor:pointer;white-space:nowrap;font-family:"Meiryo",sans-serif}
+.copy-btn:hover{background:var(--teal)}
+.copy-btn.copied{background:var(--ok)}
+.code-block pre{margin:0;padding:12px 16px;overflow-x:auto;color:var(--code-text);font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;font-size:13.5px;line-height:1.7}
+.code-block pre code{background:none;padding:0;color:inherit;font-size:inherit;word-break:normal;white-space:pre}
+.code-block.numbered pre code{counter-reset:ln}
+.code-block.numbered .l{counter-increment:ln}
+.code-block.numbered .l::before{content:counter(ln);display:inline-block;width:2.2em;margin-right:1em;text-align:right;color:#6B7686;user-select:none}
+.code-block .cm{color:#8FB58F}
+.code-block.cmd{background:#0F172A}
+.code-block.out{background:#F3F4F6;border-color:var(--border)}
+.code-block.out .code-head{background:#E2E8F0;color:#475569}
+.code-block.out pre{color:#1F2937}
+.code-block.secret{border:2px solid var(--danger)}
+.code-block.secret .code-head{background:#5B1B17;color:#FDECEA}
+/* AI への指示の例 */
+.prompt{border:1px solid #BFD8DC;border-left:6px solid var(--teal);background:var(--teal-bg);border-radius:0 8px 8px 0;margin:12px 0 16px}
+.prompt .p-head{display:flex;justify-content:space-between;align-items:center;padding:8px 14px 0;font-size:13px;font-weight:700;color:var(--teal)}
+.prompt pre{margin:0;padding:6px 16px 14px;white-space:pre-wrap;font-family:"Meiryo","Hiragino Kaku Gothic ProN",sans-serif;font-size:14.5px;line-height:1.75;color:var(--text)}
+.prompt pre code{background:none;padding:0;font-family:inherit;font-size:inherit;word-break:normal}
+/* 補足 */
+.callout{border-left:5px solid var(--teal);background:var(--teal-bg);padding:10px 16px;margin:12px 0;border-radius:0 8px 8px 0;font-size:14.5px}
+.callout.warn2{border-color:#D97706;background:#FFFBEB}
+.callout.danger{border-color:var(--danger);background:var(--danger-bg)}
+.callout.ok{border-color:var(--ok);background:var(--ok-bg)}
+.callout .c-head{font-weight:700;font-size:13px;margin-bottom:2px;color:var(--teal)}
+.callout.warn2 .c-head{color:#92400E}
+.callout.danger .c-head{color:var(--danger)}
+.callout.ok .c-head{color:var(--ok)}
+.callout p{margin:.2em 0}
+.callout ul{margin:.3em 0;padding-left:20px}
+.read-list{list-style:none;padding:0;margin:8px 0}
+.read-list li{position:relative;padding:8px 12px 8px 44px;border-bottom:1px dashed var(--border);font-size:15px}
+.read-list li .num{position:absolute;left:6px;top:9px;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:26px}
+.checklist{list-style:none;padding:0;margin:0}
+.checklist li{padding:9px 14px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;background:#fff;font-size:15px}
+.checklist li::before{content:"\2610 ";color:var(--navy-light);font-weight:700}
+details.fold{background:#fff;border:1px solid var(--border);border-radius:8px;margin:10px 0}
+details.fold>summary{cursor:pointer;list-style:none;padding:10px 16px;font-weight:700;color:var(--navy);display:flex;justify-content:space-between;align-items:center;gap:10px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .open-badge{flex-shrink:0;font-size:12px;font-weight:700;background:var(--given-bg);color:var(--navy-light);border:1px solid #C9D9EF;border-radius:12px;padding:1px 10px}
+details.fold[open]>summary .open-badge{background:var(--navy-light);color:#fff}
+details.fold>.fold-body{padding:0 16px 12px}
+details.faq{background:#fff;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;padding:2px 16px}
+details.faq summary{cursor:pointer;font-weight:700;color:var(--navy);padding:10px 0}
+details.faq p,details.faq ul{font-size:14.5px;margin:0 0 12px}
+.os{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.os>div{min-width:0}
+.os>div>.os-name{font-size:13px;font-weight:700;color:var(--navy);margin:6px 0 -6px}
+.tree{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;font-size:13.5px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px 16px;white-space:pre;overflow-x:auto;line-height:1.6}
+.tree .hl{color:var(--teal);font-weight:700}
+ol.src{font-size:13px;color:var(--muted);padding-left:22px}
+ol.src li{margin-bottom:4px;word-break:break-all}
+.toc{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 22px;margin-top:22px}
+.toc h2{font-size:15px;color:var(--navy);margin:0 0 6px}
+.toc ol{margin:0;padding-left:22px;font-size:14.5px}
+.steps{background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px 22px 8px 2.6em;margin:10px 0}
+.steps li{margin:6px 0;font-size:15px}
+figure.shot{margin:14px 0 18px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:8px}
+figure.shot img{display:block;width:100%;height:auto;border-radius:4px}
+figure.shot figcaption{font-size:13px;color:var(--muted);padding:6px 4px 0}
+footer{margin-top:50px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--border);padding-top:14px}
+@media (max-width:720px){.os{grid-template-columns:1fr}.intro dl{grid-template-columns:1fr}.flow .arrow{display:none}header.hero h1{font-size:22px}}
+@media print{.copy-btn{display:none}figure.shot{break-inside:avoid}details{display:block}body{background:#fff}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="inner">
+<div class="eyebrow">Terraform × AWS 入門 〜Infrastructure as Code を手を動かして身につける〜　第5章 変数と2つの環境　ハンズオン</div>
+<h1>変数と2つの環境</h1>
+<p>直書きの値を変数に出して「変更なし」を確かめ、同じコードから workspace で dev と stg の2つの環境を作って消します。</p>
+<div class="chips"><span class="chip">所要時間: 約40分（動画2本 約18分）</span><span class="chip">費用: ほぼ0円（VPC・サブネット・空のバケット。最後に消す）</span><span class="chip">対象: 初心者</span><span class="asof-badge">確認日: 2026-11-18</span></div>
+</div></header>
+<div class="wrap">
+<div class="goal-box"><h2>このハンズオンで身につくこと</h2><ul><li>値を variable・locals・tfvars に出し、plan で変更なしを確かめられる</li><li>validation で間違った値を止められる</li><li>for_each と workspace で、同じコードから2つの環境を作れる</li></ul></div>
+<div class="warn"><h2>始める前に必ず読んでください</h2><ul><li>操作は <b>東京リージョン（ap-northeast-1）</b> で行います。コンソールの右上が「アジアパシフィック (東京)」であることを確かめてから CloudShell を開きます。</li><li><b>個人で学ぶ場合</b>: 自分の学習用のアカウントで、MFA 付きの作業用ユーザーでサインインして行います。作ったものは必ず最後に <code>destroy</code> し、コンソールの一覧で残っていないことを確かめます。</li><li><b>会社のアカウントで受講する場合</b>: 使ってよいアカウント（練習用のサンドボックスなど）と、請求がどこに行くかを、先に管理者に確かめてください。権限の都合でできない操作があるときは、その部分は動画を見るだけで大丈夫です。<b>本番のアカウントでは行わないでください。</b></li></ul></div>
+<div class="overview"><h2>このハンズオンの全体像</h2><p>値を直接書いた VPC とバケットのコードを、変数（<code>variable</code>）・<code>locals</code>・値のファイル（<code>tfvars</code>）に書き換え、plan が「変更なし」になることを確かめます。後半は、同じコードから <code>workspace</code> で dev と stg の2つの環境を作って見比べ、両方を消します。</p><div class="flow"><div class="node"><b>STEP 1〜3</b>直書きを変数に<br>出して確かめる</div><div class="arrow">→</div><div class="node"><b>STEP 4</b>for_each と<br>値のファイル</div><div class="arrow">→</div><div class="node"><b>STEP 5〜6</b>dev と stg を<br>作って比べる</div><div class="arrow">→</div><div class="node"><b>STEP 7</b>両方を消す</div></div><p>動画は2本です。「値を変数に出して、plan で「変更なし」を確かめよう」が STEP 1〜3、「同じコードで dev と stg の2つの環境を作ろう」が STEP 4〜7 です。間に講義「繰り返しと環境の分け方」があります。</p><div class="callout "><div class="c-head">この資料の使い方</div><p>動画で操作を見てから、同じ操作を自分の CloudShell で行います。<b>コマンドとコードはこの資料からコピー</b>してかまいません（右上の「コピー」）。完成時点のコードは、配布資料の章のフォルダにもあります。</p><p>操作はすべてブラウザーの中の CloudShell で行います。自分のパソコンにツールを入れる必要はありません。</p></div><div class="callout "><div class="c-head">edit のエディターの使い方</div><p>ファイルは、CloudShell の <code>edit</code> で開くエディターで書きます。</p><ol><li><code>edit ファイル名</code> を打つと、エディターが開きます（無いファイルなら空で開きます）。</li><li>中身を置き換えるときは、エディターの中をクリックしてから、<code>Ctrl</code>＋<code>A</code>（Mac は <code>⌘</code>＋<code>A</code>）で全部を選び、この資料からコピーしたコードを貼り付けます。</li><li>エディターの右上の保存のボタン（または <code>Ctrl</code>＋<code>S</code>、Mac は <code>⌘</code>＋<code>S</code>）で保存し、ファイル名のタブの <code>×</code> を押してエディターを閉じると、元のターミナルに戻ります。</li></ol><p>保存されたかは、ターミナルで <code>cat ファイル名</code> を打って中身を表示すると確かめられます。</p></div><div class="callout "><div class="c-head">ターミナルへの貼り付け方</div><p>CloudShell のターミナルに貼り付けるときは、画面を右クリック →「貼り付け」か、<code>Ctrl</code>＋<code>V</code>（Mac は <code>⌘</code>＋<code>V</code>）。<b>複数の行</b>を貼り付けると、安全に貼り付けるための確認が出ます。中身を見て「貼り付け」を押します。最後の行は、<code>Enter</code> を押すまで実行されません。</p></div></div>
+<nav class="toc"><h2>目次</h2><ol><li><a href="#step1">STEP 1　直書きのコードで作る</a></li><li><a href="#step2">STEP 2　値を変数に出して、変更なしを確かめる</a></li><li><a href="#step3">STEP 3　validation で止まることを確かめて、消す</a></li><li><a href="#step4">STEP 4　for_each と環境ごとの値のファイルを足す</a></li><li><a href="#step5">STEP 5　dev の環境を作る</a></li><li><a href="#step6">STEP 6　stg の環境を作って見比べる</a></li><li><a href="#step7">STEP 7　両方の環境を消す</a></li><li><a href="#faq">つまずきやすい点</a></li></ol></nav>
+<div class="callout "><div class="c-head">始める前の状態</div><p>このハンズオンは、<b>第0章の準備のハンズオンで Terraform を入れた CloudShell</b> から始めます（<code>~/bin</code> の Terraform と、<code>~/.bashrc</code> の設定）。どの章も作って消すので、前の章の AWS のリソースは要りません。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform version</code></pre></div><p><code>Terraform v1.17</code> で始まる行が出れば大丈夫です。<code>command not found</code> と出たら、第0章のハンズオン「CloudShell に Terraform を入れて準備しよう」をやり直します。</p></div><section id="step1"><h2 class="section-title"><span class="step-badge">STEP 1</span>直書きのコードで作る</h2><div class="callout "><div class="c-head">ここでやること</div><p>まず、値を直接書いた VPC とバケットのコードで、リソースを作ります。このあとの STEP で、同じものを変数で書き直します。</p></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>mkdir -p ~/tfaws/vars
+cd ~/tfaws/vars</code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit versions.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/vars/versions.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">versions.tf<span class="kind new">新しく作る</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">terraform {</span>
+<span class="l">  required_version = "&gt;= 1.17.0"</span>
+<span class="l"></span>
+<span class="l">  required_providers {</span>
+<span class="l">    aws = {</span>
+<span class="l">      source  = "hashicorp/aws"</span>
+<span class="l">      version = "~&gt; 6.0"</span>
+<span class="l">    }</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">provider "aws" {</span>
+<span class="l">  region = "ap-northeast-1"</span>
+<span class="l">}</span></code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/vars/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf（直書き）<span class="kind new">新しく作る</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">resource "aws_vpc" "main" {</span>
+<span class="l">  cidr_block = "10.0.0.0/16"</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Name = "tfaws-dev"</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket" "logs" {</span>
+<span class="l">  bucket_prefix = "tfaws-dev-logs-"</span>
+<span class="l">}</span></code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform init</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;successfully initialized&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>Terraform has been successfully initialized!</code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;input&quot;: &quot;yes&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform apply</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;Apply complete! Resources: 2 added&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>Apply complete! Resources: 2 added, 0 changed, 0 destroyed.</code></pre></div><div class="recap"><b>この節でできたこと</b>: 直書きのコードで、VPC とバケットを作りました。</div></section><section id="step2"><h2 class="section-title"><span class="step-badge">STEP 2</span>値を変数に出して、変更なしを確かめる</h2><div class="callout "><div class="c-head">ここでやること</div><p>環境ごとに変わる値（環境の名前と VPC の範囲）を <code>variables.tf</code> の変数に出し、名前は <code>locals</code> で組み立てます。値は <code>terraform.tfvars</code> に書きます。</p></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit variables.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/vars/variables.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">variables.tf<span class="kind new">新しく作る</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">variable "env" {</span>
+<span class="l">  type        = string</span>
+<span class="l">  default     = "dev"</span>
+<span class="l">  description = "環境の名前（dev か stg）"</span>
+<span class="l"></span>
+<span class="l">  validation {</span>
+<span class="l">    condition     = var.env == "dev" || var.env == "stg"</span>
+<span class="l">    error_message = "env は dev か stg にしてください。"</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">variable "vpc_cidr" {</span>
+<span class="l">  type        = string</span>
+<span class="l">  default     = "10.0.0.0/16"</span>
+<span class="l">  description = "VPC の範囲"</span>
+<span class="l">}</span></code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/vars/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf（変数を使う）<span class="kind edit">置き換える</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">locals {</span>
+<span class="l">  name = "tfaws-${var.env}"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_vpc" "main" {</span>
+<span class="l">  cidr_block = var.vpc_cidr</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Name = local.name</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket" "logs" {</span>
+<span class="l">  bucket_prefix = "${local.name}-logs-"</span>
+<span class="l">}</span></code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit terraform.tfvars</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/vars/terraform.tfvars&quot;}" class="code-block numbered "><div class="code-head"><span class="label">terraform.tfvars<span class="kind new">新しく作る</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">env      = "dev"</span>
+<span class="l">vpc_cidr = "10.0.0.0/16"</span></code></pre></div><ul class="read-list"><li><span class="num">1</span><b>var.vpc_cidr</b>　変数 <code>vpc_cidr</code> の値を参照します。</li><li><span class="num">2</span><b>local.name</b>　<code>locals</code> で作った値（<code>tfaws-dev</code>）を参照します。</li><li><span class="num">3</span><b>"${local.name}-logs-"</b>　文字列の中に <code>${ }</code> で値を埋め込みます。</li><li><span class="num">4</span><b>terraform.tfvars</b>　plan と apply のときに、自動で読み込まれる値のファイルです。</li></ul><div class="callout warn2"><div class="c-head">予想してみよう</div><p><b>値の書き場所を変えただけのコードで plan を打つと、どうなるでしょうか</b></p><p class="note">動画では、ここで考える間を取ります。答えは、実行した結果で確かめます。</p></div><details class="fold"><summary><span>答え合わせ（実行した後に開く）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><p><code>No changes.</code>（変更なし）です。値が同じなので、作られるものは変わりません。</p></div></details><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform plan</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;No changes.&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>No changes. Your infrastructure matches the configuration.</code></pre></div><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li><code>No changes.</code>。書き換えが正しくできた、という確かめです</li></ul></div><div class="recap"><b>この節でできたこと</b>: 値を変数と tfvars に出し、plan が変更なしになることを確かめました。</div></section><section id="step3"><h2 class="section-title"><span class="step-badge">STEP 3</span>validation で止まることを確かめて、消す</h2><div class="callout "><div class="c-head">ここでやること</div><p><code>env</code> の変数の <code>validation</code> に合わない値を渡すと、plan の時点で止まることを確かめます。<code>-var</code> は、その場で変数の値を渡す指定です。</p></div><div class="callout warn2"><div class="c-head">予想してみよう</div><p><b>env に prod を渡して plan を打つと、どうなるでしょうか</b></p><p class="note">動画では、ここで考える間を取ります。答えは、実行した結果で確かめます。</p></div><details class="fold"><summary><span>答え合わせ（実行した後に開く）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><p>エラーで止まります。<code>env は dev か stg にしてください。</code> と、自分で決めた文が表示されます。</p></div></details><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;rc&quot;: 1}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform plan -var="env=prod"</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;Invalid value for variable&quot;, &quot;env は dev か stg にしてください&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>│ Error: Invalid value for variable
+…
+│ env は dev か stg にしてください。</code></pre></div><div class="callout warn2"><div class="c-head">自分で1つやってみよう</div><p><b>output を1つ足して apply すると、最後に何が表示されるでしょうか</b></p></div><p><code>main.tf</code> を、最後に <code>output "vpc_id"</code> を足した中身に置き換えて保存し、apply します。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/vars/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf（自分で1つ）<span class="kind edit">置き換える</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">locals {</span>
+<span class="l">  name = "tfaws-${var.env}"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_vpc" "main" {</span>
+<span class="l">  cidr_block = var.vpc_cidr</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Name = local.name</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket" "logs" {</span>
+<span class="l">  bucket_prefix = "${local.name}-logs-"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">output "vpc_id" {</span>
+<span class="l">  value = aws_vpc.main.id</span>
+<span class="l">}</span></code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;input&quot;: &quot;yes&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform apply</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;vpc_id = &quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>Outputs:
+
+vpc_id = "vpc-…"</code></pre></div><details class="fold"><summary><span>答えの例（やってみた後に開く）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><p>リソースは変わらず（<code>0 added, 0 changed, 0 destroyed</code>）、最後の <code>Outputs:</code> に VPC の ID が表示されます。</p></div></details><p>後半は別の環境で作るので、ここで作ったものを消します。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;input&quot;: &quot;yes&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform destroy</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;Destroy complete! Resources: 2 destroyed&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>Destroy complete! Resources: 2 destroyed.</code></pre></div><div class="recap"><b>この節でできたこと</b>: 間違った値は plan の時点で止まることを確かめ、作ったものを消しました。</div></section><section id="step4"><h2 class="section-title"><span class="step-badge">STEP 4</span>for_each と環境ごとの値のファイルを足す</h2><div class="callout "><div class="c-head">ここでやること</div><p>サブネットを <code>for_each</code> で2つにし、dev と stg の値を、それぞれのファイル（<code>envs/dev.tfvars</code>・<code>envs/stg.tfvars</code>）に分けます。自動で読み込まれる <code>terraform.tfvars</code> は、使い分けの邪魔になるので消します。</p></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>cd ~/tfaws/vars
+terraform init
+rm terraform.tfvars
+mkdir -p envs</code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit variables.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/vars/variables.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">variables.tf（subnets を足す）<span class="kind edit">置き換える</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">variable "env" {</span>
+<span class="l">  type        = string</span>
+<span class="l">  default     = "dev"</span>
+<span class="l">  description = "環境の名前（dev か stg）"</span>
+<span class="l"></span>
+<span class="l">  validation {</span>
+<span class="l">    condition     = var.env == "dev" || var.env == "stg"</span>
+<span class="l">    error_message = "env は dev か stg にしてください。"</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">variable "vpc_cidr" {</span>
+<span class="l">  type        = string</span>
+<span class="l">  default     = "10.0.0.0/16"</span>
+<span class="l">  description = "VPC の範囲"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">variable "subnets" {</span>
+<span class="l">  type        = map(string)</span>
+<span class="l">  description = "サブネットの名前と範囲"</span>
+<span class="l">}</span></code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/vars/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf（for_each のサブネットを足す）<span class="kind edit">置き換える</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">locals {</span>
+<span class="l">  name = "tfaws-${var.env}"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_vpc" "main" {</span>
+<span class="l">  cidr_block = var.vpc_cidr</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Name = local.name</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_subnet" "public" {</span>
+<span class="l">  for_each   = var.subnets</span>
+<span class="l">  vpc_id     = aws_vpc.main.id</span>
+<span class="l">  cidr_block = each.value</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Name = "${local.name}-${each.key}"</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket" "logs" {</span>
+<span class="l">  bucket_prefix = "${local.name}-logs-"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">output "vpc_id" {</span>
+<span class="l">  value = aws_vpc.main.id</span>
+<span class="l">}</span></code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit envs/dev.tfvars</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/vars/envs/dev.tfvars&quot;}" class="code-block numbered "><div class="code-head"><span class="label">envs/dev.tfvars<span class="kind new">新しく作る</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">env      = "dev"</span>
+<span class="l">vpc_cidr = "10.0.0.0/16"</span>
+<span class="l">subnets = {</span>
+<span class="l">  a = "10.0.1.0/24"</span>
+<span class="l">  b = "10.0.2.0/24"</span>
+<span class="l">}</span></code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit envs/stg.tfvars</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/vars/envs/stg.tfvars&quot;}" class="code-block numbered "><div class="code-head"><span class="label">envs/stg.tfvars<span class="kind new">新しく作る</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">env      = "stg"</span>
+<span class="l">vpc_cidr = "10.1.0.0/16"</span>
+<span class="l">subnets = {</span>
+<span class="l">  a = "10.1.1.0/24"</span>
+<span class="l">  b = "10.1.2.0/24"</span>
+<span class="l">}</span></code></pre></div><ul class="read-list"><li><span class="num">1</span><b>for_each = var.subnets</b>　マップの組ごとにサブネットを作ります（a と b の2つ）。</li><li><span class="num">2</span><b>each.key・each.value</b>　マップの名前（a・b）と値（範囲）です。</li></ul><div class="recap"><b>この節でできたこと</b>: 同じコードに、環境ごとの値のファイルを2つ用意しました。</div></section><section id="step5"><h2 class="section-title"><span class="step-badge">STEP 5</span>dev の環境を作る</h2><div class="callout "><div class="c-head">ここでやること</div><p><code>workspace</code> を dev にして、<code>-var-file</code>（使う値のファイルを指定する）で dev の値を渡して作ります。</p></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform workspace new dev
+terraform workspace show</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;dev&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>Created and switched to workspace "dev"!
+…
+dev</code></pre></div><div class="callout warn2"><div class="c-head">予想してみよう</div><p><b>dev の plan で、集計行の追加の数はいくつでしょうか</b></p><p class="note">動画では、ここで考える間を取ります。答えは、実行した結果で確かめます。</p></div><details class="fold"><summary><span>答え合わせ（実行した後に開く）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><p>追加4です。VPC・サブネット2つ（a と b）・バケットの4つです。</p></div></details><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform plan -var-file=envs/dev.tfvars</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;4 to add, 0 to change, 0 to destroy&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>Plan: 4 to add, 0 to change, 0 to destroy.</code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;input&quot;: &quot;yes&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform apply -var-file=envs/dev.tfvars</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;Apply complete! Resources: 4 added&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>Apply complete! Resources: 4 added, 0 changed, 0 destroyed.</code></pre></div><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li><code>aws_subnet.public["a"]</code> と <code>aws_subnet.public["b"]</code>（名前で覚えられている）</li></ul></div><div class="recap"><b>この節でできたこと</b>: dev の workspace で、dev の環境を作りました。</div></section><section id="step6"><h2 class="section-title"><span class="step-badge">STEP 6</span>stg の環境を作って見比べる</h2><div class="callout "><div class="c-head">ここでやること</div><p>workspace を stg に切り替え、同じコードに stg の値を渡します。dev とは別の state になります。</p></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform workspace new stg
+terraform workspace show</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;stg&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>stg</code></pre></div><div class="callout warn2"><div class="c-head">予想してみよう</div><p><b>stg の plan の追加の数はいくつでしょうか。dev で作ったものは、どう扱われるでしょうか</b></p><p class="note">動画では、ここで考える間を取ります。答えは、実行した結果で確かめます。</p></div><details class="fold"><summary><span>答え合わせ（実行した後に開く）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><p>追加4です。stg の workspace は別の state なので、dev のリソースは見えず、stg の4つを新しく作る予告になります（dev のものは変わりません）。</p></div></details><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform plan -var-file=envs/stg.tfvars</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;4 to add, 0 to change, 0 to destroy&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>Plan: 4 to add, 0 to change, 0 to destroy.</code></pre></div><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li>VPC の <code>cidr_block</code> が <code>10.1.0.0/16</code>、名前のタグが <code>tfaws-stg</code> になっていること（dev と違う値）</li></ul></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;input&quot;: &quot;yes&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform apply -var-file=envs/stg.tfvars</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;Apply complete! Resources: 4 added&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>Apply complete! Resources: 4 added, 0 changed, 0 destroyed.</code></pre></div><p>コンソールの VPC の画面で、<code>tfaws-dev</code>（10.0.0.0/16）と <code>tfaws-stg</code>（10.1.0.0/16）の2つの VPC があることを確かめます。</p><div class="recap"><b>この節でできたこと</b>: 同じコードから、値だけを変えて2つ目の環境を作りました。</div></section><section id="step7"><h2 class="section-title"><span class="step-badge">STEP 7</span>両方の環境を消す</h2><div class="callout "><div class="c-head">ここでやること</div><p>workspace ごとに、その環境の値のファイルを渡して消します。消す前に <code>workspace show</code> で、どの環境にいるかを必ず確かめます。</p></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform workspace show</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;stg&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>stg</code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;input&quot;: &quot;yes&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform destroy -var-file=envs/stg.tfvars</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;Destroy complete! Resources: 4 destroyed&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>Destroy complete! Resources: 4 destroyed.</code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;input&quot;: &quot;yes&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform workspace select dev
+terraform destroy -var-file=envs/dev.tfvars</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;Destroy complete! Resources: 4 destroyed&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>Destroy complete! Resources: 4 destroyed.</code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform workspace select default</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;default&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>Switched to workspace "default".</code></pre></div><p>コンソールの VPC の画面で、<code>tfaws-dev</code> と <code>tfaws-stg</code> が無くなったことを確かめます。</p><div class="recap"><b>この節でできたこと</b>: 2つの環境を、それぞれ残さず消しました。</div></section><div class="callout ok"><div class="c-head">このハンズオンでできたこと</div><ul class="checklist"><li>直書きの値を variable・locals・tfvars に出し、No changes. を確かめられる</li><li>validation に合わない値が plan の時点で止まることを確かめられる</li><li>for_each で、名前の付いたリソースを作れる</li><li>workspace と -var-file で、同じコードから2つの環境を作って消せる</li></ul></div><div class="callout warn2"><div class="c-head">費用と後片付け</div><p>VPC・サブネット・空のバケットは、ほとんど費用はかかりません。STEP 7 で両方の環境を消したことを、コンソールで必ず確かめてください。</p></div>
+<section id="faq"><h2 class="section-title">つまずきやすい点</h2><details class="faq"><summary><code>No value for required variable</code>（subnets）と出る</summary><p><code>-var-file=envs/dev.tfvars</code> を付け忘れています。STEP 4 からは、plan・apply・destroy のすべてに付けます。</p></details><details class="faq"><summary>どの workspace にいるか分からなくなった</summary><p><code>terraform workspace show</code> で確かめます。<code>terraform workspace list</code> で一覧も見られます（* が今の workspace）。</p></details><details class="faq"><summary>CloudShell が切れた・開き直した</summary><details class="fold"><summary><span>CloudShell が切れた・開き直したとき</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><p>CloudShell は、操作しない時間が続くと切れます。ページを開き直すか、「アクション」→「再起動」でつながり直します。</p><p><b>ホームのファイル（作業フォルダ・<code>~/bin</code> の Terraform・<code>~/.bashrc</code> の設定）は残ります。</b>一方、AWS のプロバイダーを置いている <code>/tmp</code> は消えるので、作業フォルダに移動して <code>terraform init</code> を実行し直してから続けます。</p><div class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>cd ~/tfaws/vars
+terraform init</code></pre></div><p><code>apply</code> や <code>destroy</code> の途中で切れたときも、AWS の側の作成・削除は進んでいることがあります。すぐに同じコマンドを打ち直さず、<code>terraform plan</code> で今の状態を確かめてから進めます。</p></div></details></details><details class="faq"><summary>apply で <code>AccessDenied</code>（<code>s3:CreateBucket</code> など）が出る</summary><p>CloudShell は、サインインした人の権限で動きます。その人に S3 を作る権限がありません。配布資料の index の第0章「始める前の準備」の権限の一覧を付けてから、もう一度 <code>terraform apply</code> を実行します。会社のアカウントでは、管理者に相談してください。</p></details></section>
+<h3 class="sub-title">確認に使った公式情報（2026-11-18 確認）</h3>
+<ol class="src"><li>Terraform: Input Variables: <a href="https://developer.hashicorp.com/terraform/language/values/variables" target="_blank" rel="noopener">https://developer.hashicorp.com/terraform/language/values/variables</a></li><li>Terraform: The for_each Meta-Argument: <a href="https://developer.hashicorp.com/terraform/language/meta-arguments/for_each" target="_blank" rel="noopener">https://developer.hashicorp.com/terraform/language/meta-arguments/for_each</a></li><li>Terraform: Workspaces: <a href="https://developer.hashicorp.com/terraform/language/state/workspaces" target="_blank" rel="noopener">https://developer.hashicorp.com/terraform/language/state/workspaces</a></li></ol>
+<footer>ハンズオン：「変数と2つの環境」 / 確認日: 2026-11-18 / 撮影・確認の環境: AWS CloudShell（東京リージョン）・Terraform 1.17 系（確認は 1.17.2）・AWS プロバイダー 6 系（確認は 6.73.0）。完成時点のコードは、配布資料の章のフォルダにあります（このハンズオンの動画と同じ中身）。バケットの名前の後ろの文字・時刻・ID は、人ごと・実行ごとに違います。コンソールの画面・コマンドの表示・料金は、更新で変わることがあります。最新の情報は AWS と HashiCorp の公式ドキュメントでご確認ください。バージョンと料金の最新情報は、配布資料の index の第0章「バージョンと料金の最新情報」にあります。</footer>
+</div>
+<script>
+function copyText(btn){
+  const box = btn.closest('.code-block, .prompt');
+  const code = box.querySelector('pre code');
+  const text = code.innerText.replace(/\n$/, '');
+  const done = () => { btn.textContent = 'コピーしました'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'コピー'; btn.classList.remove('copied'); }, 1800); };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done, () => fallback(text, done));
+  } else { fallback(text, done); }
+}
+function fallback(text, done){
+  const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+  document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } finally { document.body.removeChild(t); }
+}
+</script>
+</body>
+</html>

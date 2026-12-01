@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>配布資料のメニュー｜Terraform × AWS 入門</title><style>
+:root{--navy:#0B3D5C;--teal:#1E7F8C;--ink:#1f2a33;--line:#d5dde4;--bg:#f6f8fa;--warn:#fff4e5;--warnline:#e8a33d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Meiryo,"メイリオ","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;line-height:1.75}
+header{background:var(--navy);color:#fff;padding:28px 20px}header .in,main{max-width:980px;margin:0 auto}
+header h1{margin:0;font-size:26px}header p{margin:6px 0 0;color:#cfe3ee}
+main{padding:20px}section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:0 0 18px}
+h2{font-size:20px;color:var(--navy);margin:0 0 10px;border-left:6px solid var(--teal);padding-left:10px}
+h3{font-size:16px;color:var(--teal);margin:14px 0 6px}ol,ul{padding-left:1.4em;margin:6px 0}li{margin:4px 0;overflow-wrap:anywhere}
+a{color:#0b5fa5;word-break:break-all}code{font-family:Consolas,Meiryo,"メイリオ",monospace;background:#eef2f5;border-radius:4px;padding:0 5px;overflow-wrap:anywhere}
+.warn{background:var(--warn);border:1px solid var(--warnline)}
+</style></head>
+<body><header><div class="in"><h1>配布資料のメニュー</h1><p>Terraform × AWS 入門 〜Infrastructure as Code を手を動かして身につける〜<br>ハンズオンの説明資料・完成時点のコード・演習・読み物・PDF</p></div></header>
+<main>
+<section class="warn"><h2>はじめに（必ず読んでください）</h2><ol>
+<li>この資料は、第0章の最初のレクチャー「コースの説明と進め方」のリソースからダウンロードした <code>配布資料_Terraform_AWS入門.zip</code> を<b>展開</b>してから使います。zip は、いくつものファイルを1つにまとめた圧縮ファイルです。
+Windows は zip を右クリック →「すべて展開」、Mac はダブルクリックで展開します。<b>zip のまま中のファイルを開かないでください</b>（リンクがうまく動きません）。</li>
+<li>展開したフォルダは、OneDrive・iCloud Drive・Dropbox などの<b>自動で同期されるフォルダの外</b>に置くと安心です。</li>
+<li>このページ（<code>index.html</code>）から、各資料を開けます。ハンズオンの説明資料は、ブラウザーで開いたまま、動画と並べて使ってください（コマンドとコードをコピーできます）。</li>
+<li>ハンズオンを始める前に、読み物「始める前の準備」で、作業用のユーザー・MFA・予算アラートを用意してください。</li>
+</ol></section>
+<section><h2>開く順（章ごと）</h2><p>その章の講義とハンズオンの動画を見ながら、資料を上から順に開きます。演習は「① 説明資料 → ② 解説資料」の順です。</p><h3>第0章 はじめに</h3><ul><li><a href="読み物/始める前の準備 ─ 作業用ユーザー・MFA・予算アラート.html">読み物　始める前の準備 ─ 作業用ユーザー・MFA・予算アラート</a>（ハンズオンを始める前に、最初に読む）</li><li><a href="読み物/バージョンと料金の最新情報.html">読み物　バージョンと料金の最新情報</a></li><li><a href="第0章/ハンズオン_準備.html">ハンズオンの説明資料</a>「CloudShell に Terraform を入れて準備しよう」</li></ul><h3>第1章 Terraform のしくみと最初の一歩</h3><ul><li><a href="第1章/ハンズオン_最初の一歩.html">ハンズオンの説明資料</a>「最初の一歩」<br>完成時点のコード: <a href="第1章/完成コード/first/">first</a></li></ul><h3>第2章 HCL を読む</h3><ul><li><a href="第2章/ハンズオン_HCLを読む.html">ハンズオンの説明資料</a>「HCL を読む」<br>完成時点のコード: <a href="第2章/完成コード/ai/">ai</a>・<a href="第2章/完成コード/hcl/">hcl</a></li><li>演習1　コードを読んで、作られるものと順番を予想しよう：<a href="演習/演習1_コードを読んで作られるものを予想しよう/HTML/演習1_説明資料.html">① 説明資料</a> → <a href="演習/演習1_コードを読んで作られるものを予想しよう/HTML/演習1_解説資料.html">② 解説資料（説明資料を終えてから）</a><br><a href="演習/演習1_コードを読んで作られるものを予想しよう/配布物/">配布物のフォルダ</a></li></ul><h3>第3章 plan を読む</h3><ul><li><a href="第3章/ハンズオン_planを読む.html">ハンズオンの説明資料</a>「plan を読む」<br>完成時点のコード: <a href="第3章/完成コード/plan/">plan</a></li><li>演習2　この plan、承認してよい？：<a href="演習/演習2_このplan承認してよい/HTML/演習2_説明資料.html">① 説明資料</a> → <a href="演習/演習2_このplan承認してよい/HTML/演習2_解説資料.html">② 解説資料（説明資料を終えてから）</a><br><a href="演習/演習2_このplan承認してよい/配布物/">配布物のフォルダ</a></li></ul><h3>第4章 ネットワークとサーバーをコードで作る</h3><ul><li><a href="第4章/ハンズオン_ネットワークとサーバー.html">ハンズオンの説明資料</a>「ネットワークとサーバー」<br>完成時点のコード: <a href="第4章/完成コード/web/">web</a></li></ul><h3>第5章 変数・出力・繰り返しで再利用する</h3><ul><li><a href="第5章/ハンズオン_変数と2つの環境.html">ハンズオンの説明資料</a>「変数と2つの環境」<br>完成時点のコード: <a href="第5章/完成コード/vars/">vars</a></li></ul><h3>第6章 state を理解し、安全に管理する</h3><ul><li><a href="第6章/ハンズオン_state.html">ハンズオンの説明資料</a>「state」<br>完成時点のコード: <a href="第6章/完成コード/backend/">backend</a>・<a href="第6章/完成コード/state/">state</a></li><li>演習3　直書きのコードを再利用できる形に直そう：<a href="演習/演習3_直書きのコードを再利用できる形に直そう/HTML/演習3_説明資料.html">① 説明資料</a> → <a href="演習/演習3_直書きのコードを再利用できる形に直そう/HTML/演習3_解説資料.html">② 解説資料（説明資料を終えてから）</a><br><a href="演習/演習3_直書きのコードを再利用できる形に直そう/配布物/">配布物のフォルダ</a></li></ul><h3>第7章 既存の環境のコード化と事故への対応</h3><ul><li><a href="第7章/ハンズオン_取り込みと事故.html">ハンズオンの説明資料</a>「取り込みと事故」<br>完成時点のコード: <a href="第7章/完成コード/import/">import</a></li><li>演習4　事故対応ラボ ─ 壊れた環境を直そう：<a href="演習/演習4_事故対応ラボ_壊れた環境を直そう/HTML/演習4_説明資料.html">① 説明資料</a> → <a href="演習/演習4_事故対応ラボ_壊れた環境を直そう/HTML/演習4_解説資料.html">② 解説資料（説明資料を終えてから）</a><br><a href="演習/演習4_事故対応ラボ_壊れた環境を直そう/配布物/">配布物のフォルダ</a></li></ul><h3>第8章 チームの現場で使う</h3><ul><li><a href="第8章/ハンズオン_チームの現場.html">ハンズオンの説明資料</a>「チームの現場で使う」<br>完成時点のコード: <a href="第8章/完成コード/account/">account</a><br><a href="第8章/tfaws_team.zip">tfaws_team.zip</a>（ハンズオンの後半で、CloudShell にアップロードする zip。展開しないでそのまま使います）</li><li>演習5　チームのコードを読んで答えよう：<a href="演習/演習5_チームのコードを読んで答えよう/HTML/演習5_説明資料.html">① 説明資料</a> → <a href="演習/演習5_チームのコードを読んで答えよう/HTML/演習5_解説資料.html">② 解説資料（説明資料を終えてから）</a><br><a href="演習/演習5_チームのコードを読んで答えよう/配布物/">配布物のフォルダ</a></li></ul><h3>第9章 まとめと後片付け</h3><ul><li><a href="第9章/ハンズオン_総点検と後片付け.html">ハンズオンの説明資料</a>「総点検と後片付け」</li><li><a href="PDF/実務のチェックリスト.pdf">実務のチェックリスト（第9章の講義「まとめ ─ 実務のチェックリストと次の一歩」の10項目）</a></li></ul></section>
+<section><h2>完成時点のコードの使い方</h2><ol>
+<li>ハンズオンを順に進めている方は、使う必要はありません。うまく動かなくなったときに、自分のコードと見比べるために使います。</li>
+<li>ハンズオンでは、コードを CloudShell の <code>edit</code> で作ります。完成時点のコードの中身を、説明資料のコードと同じように、エディターに貼り付けて使えます。</li>
+<li>完成時点のコードのフォルダのリンクを開くと、ブラウザーにはファイルの一覧が出ます。中身を見るときは、展開したフォルダをエクスプローラー（Mac は Finder）で開きます。</li>
+</ol></section>
+<section><h2>PDF</h2><ul>
+<li><a href="PDF/用語集.pdf">用語集</a></li><li><a href="PDF/FAQ.pdf">受講者向け FAQ（よくある質問）</a></li><li><a href="PDF/実務のチェックリスト.pdf">実務のチェックリスト</a></li>
+</ul><p>研修担当者様向けの資料は、第0章の最初のレクチャー「コースの説明と進め方」のリソースから単体でダウンロードできます。</p></section>
+</main></body></html>

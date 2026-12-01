@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>始める前の準備 ─ 作業用ユーザー・MFA・予算アラート｜Terraform × AWS 入門 〜Infrastructure as Code を手を動かして身につける〜 第0章</title>
+<style>
+  :root{
+    --navy:#0B3D5C; --navy-light:#1E7F8C; --accent:#E8622C; --bg:#F4F8F9;
+    --card:#FFFFFF; --border:#D7E3E6; --text:#1B2B33; --muted:#5A6B75;
+    --hint-bg:#FFF8E1; --hint-border:#F0C244; --given-bg:#EAF4F7;
+    --bad-bg:#FDEDEC; --bad-border:#E6B0AA; --bad-text:#943126;
+    --good-bg:#EAF3EE; --good-border:#6FA98A; --good-text:#1E6B44;
+    --quiz-border:#1E7F8C;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0; font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,メイリオ,Noto Sans CJK JP,Arial,sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.8; font-size:16px;
+  }
+  header.hero{
+    background:linear-gradient(135deg,var(--navy) 0%, var(--navy-light) 100%);
+    color:#fff; padding:40px 24px 32px;
+  }
+  header.hero .eyebrow{font-size:13px; letter-spacing:.08em; opacity:.85; margin-bottom:8px;}
+  header.hero h1{margin:0 0 12px; font-size:26px; line-height:1.45;}
+  header.hero p{margin:0; opacity:.92; font-size:14px;}
+  header.hero .meta-badges{margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;}
+  header.hero .meta-badges span{
+    background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.35);
+    border-radius:14px; padding:4px 12px; font-size:12.5px;
+  }
+  .wrap{max-width:900px; margin:0 auto; padding:0 20px 100px;}
+
+  .goal-box{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:24px 26px; margin-top:-24px; box-shadow:0 4px 14px rgba(11,61,92,.10);
+  }
+  .goal-box h2{font-size:16px; color:var(--navy); margin:0 0 10px;}
+  .goal-box p{margin:0 0 14px; font-size:14.5px; color:var(--muted);}
+  .goal-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px;}
+  .goal-list li{
+    display:flex; gap:10px; align-items:flex-start;
+    background:var(--bg); border:1px solid var(--border); border-radius:8px;
+    padding:10px 14px; font-size:14.5px;
+  }
+  .goal-list .num{
+    flex:none; width:22px; height:22px; border-radius:50%; background:var(--navy-light);
+    color:#fff; font-size:12.5px; font-weight:700; display:flex; align-items:center; justify-content:center;
+  }
+  .toc-inline{font-size:13.5px; color:var(--muted); margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);}
+  .toc-inline a{color:var(--navy-light); text-decoration:none; font-weight:600; margin-right:14px;}
+  .toc-inline a:hover{text-decoration:underline;}
+
+  section.chapter{margin-top:44px;}
+  h2.section-title{
+    font-size:21px; color:var(--navy); border-bottom:3px solid var(--navy);
+    padding-bottom:10px; margin:4px 0 18px; display:flex; justify-content:space-between;
+    align-items:flex-end; flex-wrap:wrap; gap:8px;
+  }
+  h2.section-title .time-badge{
+    font-size:12.5px; font-weight:600; color:#fff; background:var(--navy-light);
+    border-radius:12px; padding:3px 12px; white-space:nowrap;
+  }
+  h3.sub-title{
+    font-size:17px; color:var(--navy-light); margin:34px 0 12px;
+    padding-left:10px; border-left:5px solid var(--navy-light);
+  }
+  p{margin:0 0 14px;}
+  .lead{font-size:15px; color:var(--muted);}
+
+  .chapter-goal{
+    background:var(--given-bg); border:1px solid #BFE0E6; border-radius:10px;
+    padding:16px 22px; margin-bottom:22px;
+  }
+  .chapter-goal .tag{
+    display:inline-block; background:var(--navy); color:#fff; font-size:11px;
+    padding:2px 10px; border-radius:12px; margin-bottom:8px;
+  }
+  .chapter-goal ul{margin:0; padding-left:20px;}
+  .chapter-goal li{margin-bottom:4px; font-size:14.5px;}
+
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:20px 24px; margin-bottom:18px;
+  }
+  .given{background:var(--given-bg); border:1px solid #BFE0E6;}
+  .given .tag{
+    display:inline-block; background:var(--navy); color:#fff; font-size:11px;
+    padding:2px 10px; border-radius:12px; margin-bottom:10px;
+  }
+
+  .term{color:var(--navy); font-weight:700;}
+
+  table{border-collapse:collapse; width:100%; margin:10px 0 18px; font-size:14px;}
+  th,td{border:1px solid var(--border); padding:9px 11px; text-align:left; vertical-align:top;}
+  th{background:var(--navy); color:#fff; font-weight:600;}
+  tr:nth-child(even) td{background:#F6FAFB;}
+  table.mono td, table.mono th{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;}
+  td.center, th.center{text-align:center;}
+
+  details.hint{
+    background:var(--hint-bg); border:1px solid var(--hint-border); border-radius:8px;
+    margin-top:12px; padding:2px 16px;
+  }
+  details.hint summary{
+    cursor:pointer; font-weight:700; color:#7A5B00; padding:10px 0; list-style:none;
+  }
+  details.hint summary::-webkit-details-marker{display:none;}
+  details.hint summary::before{content:"\1F4A1 "; }
+  details.hint[open] summary{border-bottom:1px solid var(--hint-border); margin-bottom:10px;}
+  details.hint p{margin:0 0 12px; font-size:14.5px;}
+
+  figure{margin:20px 0; text-align:center;}
+  figure svg{max-width:100%; height:auto; border:1px solid var(--border); border-radius:8px; background:#fff;}
+  figcaption{font-size:13px; color:var(--muted); margin-top:8px;}
+  .note{font-size:13px; color:var(--muted);}
+
+  ul.plain{padding-left:20px;}
+  ul.plain li{margin-bottom:6px;}
+
+  /* ===== stat callouts (current-trend figures) ===== */
+  .stat-row{display:flex; gap:14px; flex-wrap:wrap; margin:16px 0 8px;}
+  .stat-card{
+    flex:1 1 240px; background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:16px 18px; border-top:4px solid var(--navy-light);
+  }
+  .stat-card .stat-num{font-size:30px; font-weight:700; color:var(--navy); font-family:Consolas,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;}
+  .stat-card .stat-label{font-size:13.5px; color:var(--text); font-weight:700; margin-top:2px;}
+  .stat-card .stat-src{font-size:11.5px; color:var(--muted); margin-top:6px;}
+  .asof-badge{
+    display:inline-block; background:#333B47; color:#fff; font-size:11.5px;
+    padding:2px 10px; border-radius:12px; margin-bottom:10px;
+  }
+
+  .chapter-summary{
+    background:var(--given-bg); border:1px solid #BFE0E6; border-radius:10px;
+    padding:18px 22px; margin-top:32px;
+  }
+  .chapter-summary h4{margin:0 0 8px; color:var(--navy); font-size:15px;}
+  .chapter-summary ul{margin:0; padding-left:20px;}
+  .chapter-summary li{font-size:14.5px; margin-bottom:4px;}
+
+  .quiz-section{margin-top:44px; background:#F7FAFB; border:1px solid var(--border); border-radius:12px; padding:24px 26px;}
+  .quiz-section > h3{margin-top:0;}
+  .quiz-card{
+    background:#fff; border:1px solid var(--border); border-left:5px solid var(--quiz-border);
+    border-radius:8px; padding:18px 20px; margin-bottom:16px;
+  }
+  .quiz-card .quiz-num{
+    display:inline-block; background:var(--navy); color:#fff; font-weight:700; font-size:12.5px;
+    border-radius:12px; padding:2px 12px; margin-bottom:8px;
+  }
+  .quiz-question{font-weight:700; margin:0 0 12px; font-size:15px;}
+  .quiz-choices{list-style:none; margin:0 0 12px; padding:0;}
+  .quiz-choices li{margin-bottom:6px;}
+  .quiz-choices label{
+    display:block; padding:8px 12px; border:1px solid var(--border); border-radius:6px;
+    font-size:14px; cursor:pointer;
+  }
+  .quiz-choices label:hover{background:var(--given-bg);}
+  .quiz-choices input{margin-right:8px;}
+  details.quiz-answer{
+    background:var(--hint-bg); border:1px solid var(--hint-border); border-radius:8px; padding:2px 14px;
+  }
+  details.quiz-answer summary{cursor:pointer; font-weight:700; color:#7A5B00; padding:9px 0; list-style:none;}
+  details.quiz-answer summary::-webkit-details-marker{display:none;}
+  details.quiz-answer summary::before{content:"\1F4DD ";}
+  details.quiz-answer[open] summary{border-bottom:1px solid var(--hint-border); margin-bottom:8px;}
+  details.quiz-answer p{margin:0 0 10px; font-size:14px;}
+  details.quiz-answer .correct{color:#1E6B44; font-weight:700;}
+
+  footer.page-footer{
+    text-align:center; color:var(--muted); font-size:12.5px; margin-top:60px; padding:20px 0;
+    border-top:1px solid var(--border);
+  }
+  @media (max-width:600px){
+    header.hero h1{font-size:22px;}
+    .wrap{padding:0 14px 80px;}
+    h2.section-title{font-size:19px;}
+    .stat-row{flex-direction:column;}
+  }
+
+table{border-collapse:collapse;width:100%;margin:10px 0 6px;font-size:14px}
+th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--navy);color:#fff;font-weight:600}
+.tbl{overflow-x:auto}
+code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;background:#EEF3F5;border-radius:4px;padding:0 4px;font-size:.92em;overflow-wrap:anywhere}
+.callout{border-left:5px solid var(--navy-light);background:#EAF4F7;padding:10px 16px;margin:12px 0;border-radius:0 8px 8px 0;font-size:14.5px}
+.callout.bad{border-color:var(--bad-text);background:var(--bad-bg)}
+.callout.good{border-color:var(--good-text);background:var(--good-bg)}
+.callout .c-head{font-weight:700;font-size:13px;margin-bottom:2px}
+.callout p{margin:.2em 0}.callout ul{margin:.3em 0;padding-left:20px}
+.checklist{list-style:none;padding:0;margin:8px 0}
+.checklist li{padding:9px 14px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;background:#fff;font-size:15px}
+.checklist li::before{content:"\2610 ";color:var(--navy-light);font-weight:700}
+.cmdline{background:#1E2530;color:#E8ECF1;padding:10px 14px;border-radius:8px;font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;font-size:13.5px;overflow-x:auto;white-space:pre}
+.cmdline .cl{display:block;color:#9FB3C8;font-size:11.5px;margin-bottom:4px}
+ol.src{font-size:13px;color:var(--muted);padding-left:22px}
+ol.src li{margin-bottom:4px;word-break:break-all}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap" style="padding:0;">
+<div class="eyebrow">Terraform × AWS 入門 〜Infrastructure as Code を手を動かして身につける〜　第0章　HTML教材</div>
+<h1>始める前の準備 ─ 作業用ユーザー・MFA・予算アラート</h1>
+<p>ハンズオンを始める前に、ルートユーザーの MFA・作業用の IAM ユーザー・予算アラート・リージョンを用意します。会社のアカウントで受講する場合の相談のしかたも書いています。</p>
+<div class="meta-badges"><span>想定読了時間：約15分（設定の時間を含む）</span><span>対象：これからハンズオンを始める方</span><span>前提：AWS アカウントを持っている</span></div>
+</div></header>
+<div class="wrap">
+<div class="goal-box" id="goal"><h2>この教材のゴール</h2><p>安全に練習できる AWS アカウントを用意し、作業用ユーザーで CloudShell を開ける状態にします。</p><ul class="goal-list"><li><span class="num">1</span><span>ルートユーザーに MFA を設定し、日々の作業に使わない理由を言える</span></li><li><span class="num">2</span><span>作業用の IAM ユーザーを作り、必要な権限を付けられる</span></li><li><span class="num">3</span><span>予算アラートを設定できる</span></li><li><span class="num">4</span><span>会社のアカウントで受講する場合に、管理者に何を相談するかが分かる</span></li></ul><div class="toc-inline"><a href="#s1">1. 使い方</a><a href="#s2">2. MFA</a><a href="#s3">3. 作業用ユーザー</a><a href="#s4b">4. 予算アラート</a><a href="#s5">5. リージョン</a><a href="#s6">6. 会社のアカウント</a><a href="#s7">7. 確かめる</a></div></div>
+<section class="chapter">
+<div class="asof-badge">2026年11月19日 時点の情報（確認日：2026-11-19）</div>
+<h3 class="sub-title" id="s1">1. このページの使い方</h3><p>ハンズオンを始める前に、<b>安全に練習できる AWS アカウント</b>を用意します。やることは次の4つです。すでに済んでいるものは、確かめるだけで大丈夫です。</p><div class="tbl"><table><tr><th style="width:6%"></th><th style="width:44%">やること</th><th>なぜ</th></tr><tr><td>1</td><td>ルートユーザーに MFA を設定する</td><td>アカウントのすべてを操作できるユーザーを、パスワードだけで守らないため</td></tr><tr><td>2</td><td>作業用の IAM ユーザーを作り、そのユーザーでサインインする</td><td>日々の作業でルートユーザーを使わないため</td></tr><tr><td>3</td><td>予算アラートを設定する</td><td>消し忘れなどで料金が増えたときに、メールで気づけるようにするため</td></tr><tr><td>4</td><td>東京リージョンを選ぶ</td><td>コースのコード・CloudShell の場所をそろえるため</td></tr></table></div><div class="callout "><div class="c-head">画面について</div><p>AWS のコンソールの画面の文言や並びは、更新で変わることがあります。このページは確認日の時点の画面に合わせています。2026年10月から、新しく作るアカウントのサインアップの流れも新しくなりました。見当たらないときは、画面上部の検索欄にサービス名（IAM・Billing and Cost Management など）を入れて開いてください。</p></div><div class="callout good"><div class="c-head">個人で学ぶ場合と、会社のアカウントで受講する場合</div><ul><li><b>個人で学ぶ場合</b>: 自分の学習用の AWS アカウントで、このページの手順をすべて行います。</li><li><b>会社のアカウントで受講する場合</b>: このページの操作（ユーザーの作成・権限・予算）は、会社の管理者の担当であることがほとんどです。自分で操作せず、下の「6. 会社のアカウントで受講する場合」を管理者に見せて相談してください。</li></ul></div><h3 class="sub-title" id="s2">2. ルートユーザーに MFA を設定する</h3><p>ルートユーザーは、アカウントを作ったときのメールアドレスでサインインするユーザーです。MFA（多要素認証）を設定すると、パスワードに加えて、スマートフォンの認証アプリなどの確認が必要になります。</p><div class="steps"><ol><li>ルートユーザー（アカウントを作ったメールアドレス）でコンソールにサインインする</li><li>画面右上のアカウント名 →「セキュリティ認証情報」を開く</li><li>「多要素認証 (MFA)」の欄で「MFA デバイスを割り当てる」を押す</li><li>デバイスの名前を入れ、「認証アプリケーション」（スマートフォンのアプリ）か「パスキーまたはセキュリティキー」を選んで、画面の案内どおりに登録する</li><li>一覧に MFA デバイスが表示されたら完了。サインアウトする</li></ol></div><div class="callout bad"><div class="c-head">ルートユーザーの使い方</div><p>ルートユーザーは、このあと作業用ユーザーを作るときと、請求の設定を変えるとき以外は使いません。パスワードと MFA のデバイスは、なくさないように保管してください。</p></div><h3 class="sub-title" id="s3">3. 作業用の IAM ユーザーを作る</h3><p>このコースでは、<b>AWS CloudShell</b> の中で Terraform を動かします。CloudShell は、<b>サインインしているユーザーの権限</b>で動きます。そのため、作業用ユーザーに付けた権限が、そのまま Terraform にできることの範囲になります。アクセスキーは作りません。</p><div class="steps"><ol><li>ルートユーザーでサインインし、検索欄に「IAM」と入れて IAM を開く</li><li>左のメニューの「ユーザー」→「ユーザーの作成」を押す</li><li>ユーザー名（例 <code>tfaws-user</code>）を入れ、「AWS マネジメントコンソールへのユーザーアクセスを提供する」にチェックを入れる。「IAM ユーザーを作成します」を選び、パスワードを決めて次へ</li><li>「許可を設定」で「ポリシーを直接アタッチする」を選び、下の表のポリシーにチェックを入れて次へ</li><li>内容を確かめて「ユーザーの作成」を押す。表示された<b>コンソールサインイン URL</b> をブックマークする</li><li>いったんサインアウトし、ブックマークした URL から作業用ユーザーでサインインする</li><li>作業用ユーザーでも、右上のアカウント名 →「セキュリティ認証情報」から MFA を設定する（手順は2.と同じ）</li></ol></div><p><b>付ける権限</b></p><div class="tbl"><table><tr><th style="width:26%">受講のしかた</th><th style="width:36%">付けるポリシー</th><th>メモ</th></tr><tr><td>個人の学習用アカウント（<b>おすすめ</b>）</td><td><code>AdministratorAccess</code></td><td>練習用のアカウントで使う。ほかの大事なものを置いているアカウントでは使わない</td></tr><tr><td>権限を絞りたい場合（目安）</td><td><code>AWSCloudShellFullAccess</code><br><code>AmazonS3FullAccess</code><br><code>AmazonEC2FullAccess</code><br><code>AWSResourceExplorerFullAccess</code><br><code>AWSBillingReadOnlyAccess</code></td><td>CloudShell・S3・EC2（VPC とセキュリティグループを含む）・Resource Explorer（第9章の総点検。初めて使うときに設定が要る）・請求の確認（第9章の総点検）</td></tr></table></div><div class="callout "><div class="c-head">権限が足りないエラーが出たら</div><p>権限を絞った場合、ハンズオンの途中で <code>AccessDenied</code>・<code>UnauthorizedOperation</code>・「環境を作成できません」などのエラーが出ることがあります。これは<b>権限が足りない</b>という意味です。表の権限は目安なので、エラーが出たら、配布資料の index から開ける FAQ の「権限のエラー」を見てください。</p></div><div class="callout "><div class="c-head">請求の画面を作業用ユーザーで見るには</div><p>作業用ユーザーで請求の画面（第9章の総点検）を見るには、ルートユーザーで一度だけ設定が要ります。ルートユーザーでサインインし、右上のアカウント名 →「アカウント」を開き、「IAM ユーザーおよびロールによる請求情報へのアクセス」を編集して有効にします。設定しない場合は、第9章の総点検の請求の確認だけ、ルートユーザーで見てください。</p></div><h3 class="sub-title" id="s4b">4. 予算アラートを設定する</h3><p>予算アラートは、その月の料金が決めた額を超えそうなとき、または超えたときに、メールで知らせるしくみです。料金を止めるものではありませんが、<b>消し忘れに早く気づけます</b>。</p><div class="steps"><ol><li>検索欄に「Billing and Cost Management」と入れて開く（請求の画面を見られるユーザーで）</li><li>左のメニューの「予算」→「予算を作成」を押す</li><li>「テンプレートを使用 (シンプル)」を選び、「月次コスト予算」を選ぶ</li><li>予算額（例 5 USD）と、知らせるメールアドレスを入れて「予算を作成」を押す</li><li>一覧に作った予算が表示されれば完了</li></ol></div><div class="callout "><div class="c-head">ほかの選び方</div><p>「ゼロ支出予算」（少しでも料金が出たら知らせる）を選んでもかまいません。無料プランのクレジットの残りは、Billing and Cost Management の「クレジット」で確かめられます（第9章の総点検で見ます）。</p></div><h3 class="sub-title" id="s5">5. 東京リージョンを選ぶ</h3><p>コンソールの右上のリージョンを「<b>アジアパシフィック (東京) ap-northeast-1</b>」にします。このコースのコードは東京リージョンで作り、CloudShell も東京リージョンで開きます。CloudShell のホームのファイルはリージョンごとに分かれているので、<b>いつも同じリージョンで開く</b>ことが大切です。</p><h3 class="sub-title" id="s6">6. 会社のアカウントで受講する場合</h3><p>会社のアカウントでは、ユーザー・権限・予算は管理者が決めています。次のことを管理者に相談してください。</p><div class="tbl"><table><tr><th style="width:26%">相談すること</th><th>内容</th></tr><tr><td>使ってよいアカウント</td><td>本番のシステムが入っていない、練習用のアカウント（サンドボックス）か</td></tr><tr><td>権限</td><td>CloudShell・S3・EC2（VPC・セキュリティグループを含む）を作って消せるか。上の表の「権限を絞りたい場合」を見せる</td></tr><tr><td>請求</td><td>作ったものの料金がどこに請求されるか。予算アラートは誰が受け取るか</td></tr><tr><td>決まり</td><td>タグ・名前の付け方など、会社の決まりがあるか</td></tr></table></div><p>権限の都合でできない操作は、動画を見るだけでも学べます。会社のアカウントで打つ前の確かめ方と、権限のエラーの読み方は、第8章で学びます。</p><h3 class="sub-title" id="s7">7. 最後に確かめる</h3><ul class="checklist"><li>ルートユーザーに MFA が設定されている</li><li>作業用ユーザーでサインインできる（MFA も設定した）</li><li>作業用ユーザーに権限が付いている</li><li>予算アラートが一覧に表示されている</li><li>右上のリージョンが「アジアパシフィック (東京)」になっている</li></ul>
+<div class="chapter-summary"><h4>この教材のまとめ</h4><ul><li>ルートユーザーは MFA で守り、日々の作業には使わない</li><li>作業用ユーザーの権限が、そのまま CloudShell と Terraform にできることの範囲になる（個人の学習用なら AdministratorAccess がおすすめ）</li><li>予算アラートで、消し忘れに早く気づけるようにする</li><li>リージョンは東京。CloudShell もいつも同じリージョンで開く</li><li>会社のアカウントでは、自分で設定せず管理者に相談する</li></ul></div>
+
+<h3 class="sub-title">確認に使った公式情報（2026-11-19 確認）</h3><ol class="src"><li>AWS アカウントのルートユーザーの MFA: <a href="https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/enable-mfa-for-root.html" target="_blank" rel="noopener">https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/enable-mfa-for-root.html</a></li><li>IAM ユーザーの作成: <a href="https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_users_create.html" target="_blank" rel="noopener">https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/id_users_create.html</a></li><li>AWS 管理ポリシー（ジョブ機能）: <a href="https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/access_policies_job-functions.html" target="_blank" rel="noopener">https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/access_policies_job-functions.html</a></li><li>AWS CloudShell の IAM ポリシー: <a href="https://docs.aws.amazon.com/ja_jp/cloudshell/latest/userguide/sec-auth-with-identities.html" target="_blank" rel="noopener">https://docs.aws.amazon.com/ja_jp/cloudshell/latest/userguide/sec-auth-with-identities.html</a></li><li>IAM ユーザーへの請求情報へのアクセスの許可: <a href="https://docs.aws.amazon.com/ja_jp/awsaccountbilling/latest/aboutv2/control-access-billing.html" target="_blank" rel="noopener">https://docs.aws.amazon.com/ja_jp/awsaccountbilling/latest/aboutv2/control-access-billing.html</a></li><li>AWS Budgets で予算を作成する: <a href="https://docs.aws.amazon.com/ja_jp/cost-management/latest/userguide/budgets-create.html" target="_blank" rel="noopener">https://docs.aws.amazon.com/ja_jp/cost-management/latest/userguide/budgets-create.html</a></li></ol>
+</section>
+</div>
+<footer class="page-footer">Terraform × AWS 入門 〜Infrastructure as Code を手を動かして身につける〜　第0章　HTML教材　始める前の準備 ─ 作業用ユーザー・MFA・予算アラート　／　確認日：2026-11-19。料金・無料枠・規約・ライセンスは変わることがあります。必ず公式の情報で最新の内容を確認してください。</footer>
+</body>
+</html>

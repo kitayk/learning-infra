@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>演習1 解説資料｜Terraform × AWS 入門</title>
+<style>
+  :root{
+    --navy:#1F3864; --navy-light:#2E5395; --accent:#F4B400; --bg:#F5F7FA;
+    --card:#FFFFFF; --border:#DDE3EC; --text:#26313F; --muted:#5B6B7C;
+    --exp-bg:#EAF3EE; --exp-border:#6FA98A; --given-bg:#EEF3FA;
+    --code-bg:#1E2530; --code-text:#E8ECF1; --code-border:#333B47;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,メイリオ,Noto Sans CJK JP,Arial,sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.75; font-size:16px;
+  }
+  header.hero{
+    background:linear-gradient(135deg,#33484F 0%, #4C6B72 100%);
+    color:#fff; padding:36px 24px 30px;
+  }
+  header.hero .eyebrow{font-size:13px; letter-spacing:.08em; opacity:.8; margin-bottom:6px;}
+  header.hero h1{margin:0 0 10px; font-size:26px;}
+  header.hero p{margin:0; opacity:.92; font-size:14px;}
+  .wrap{max-width:920px; margin:0 auto; padding:0 20px 80px;}
+  .goal-box{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:20px 24px; margin-top:-20px; box-shadow:0 4px 14px rgba(31,56,100,.08);
+  }
+  section{margin-top:40px;}
+  h2.section-title{
+    font-size:20px; color:var(--navy); border-bottom:3px solid var(--navy);
+    padding-bottom:8px; margin-bottom:18px;
+  }
+  h3.sub-title{
+    font-size:16px; color:var(--navy-light); margin:26px 0 10px;
+    padding-left:10px; border-left:5px solid var(--navy-light);
+  }
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:20px 24px; margin-bottom:16px;
+  }
+  .term{color:var(--navy); font-weight:700;}
+  table{border-collapse:collapse; width:100%; margin:10px 0 4px; font-size:13.5px;}
+  th,td{border:1px solid var(--border); padding:7px 9px; text-align:left;}
+  th{background:var(--navy); color:#fff; font-weight:600;}
+  tr:nth-child(even) td{background:#FAFBFD;}
+  .explain{
+    background:var(--exp-bg); border:1px solid var(--exp-border); border-radius:8px;
+    padding:14px 18px; margin-top:12px;
+  }
+  .explain .explain-label{
+    display:inline-block; color:#2C6E49; font-weight:700; font-size:13px; margin-bottom:6px;
+  }
+  .explain p{margin:6px 0; font-size:14.5px;}
+  .note{font-size:13px; color:var(--muted);}
+  .code-block .hl{color:#8FCAD2; font-weight:700;}
+  .code-block .dim{color:#8B98A8;}
+  ul.checklist-review{list-style:none; padding:0; margin:0;}
+  ul.checklist-review li{
+    background:#fff; border:1px solid var(--border); border-radius:8px;
+    padding:12px 16px; margin-bottom:10px;
+  }
+  ul.checklist-review li strong{color:var(--navy);}
+  details.faq{
+    background:#fff; border:1px solid var(--border); border-radius:8px;
+    margin-bottom:10px; padding:2px 16px;
+  }
+  details.faq summary{cursor:pointer; font-weight:700; color:var(--navy); padding:12px 0; list-style:none;}
+  details.faq summary::-webkit-details-marker{display:none;}
+  details.faq summary::before{content:"Q. ";}
+  details.faq[open] summary{border-bottom:1px solid var(--border); margin-bottom:10px;}
+  details.faq p{margin:0 0 12px; font-size:14.5px;}
+
+  figure{margin:18px 0; text-align:center;}
+  figure svg{max-width:100%; height:auto; border:1px solid #D7E3E6; border-radius:8px; background:#fff;}
+  figcaption{font-size:13px; color:#5A6B75; margin-top:8px;}
+  code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace; background:#EEF3FA; padding:1px 5px; border-radius:4px;}
+
+  @media (max-width:640px){ table{font-size:12.5px;} th,td{padding:6px 7px;} }
+
+  /* ===== 折りたたみ（details.hint／details.faq）を「開ける」と分かるようにする（2026-09-25 ユーザー指摘・2-3 と同じ対策） ===== */
+  details.hint summary, details.faq summary{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  details.hint summary::after, details.faq summary::after{
+    content:"クリックして開く ▼"; margin-left:auto; white-space:nowrap;
+    font-size:12px; font-weight:700; color:#fff; background:#B07D00;
+    border-radius:12px; padding:3px 12px;
+  }
+  details.faq summary::after{background:#2E5395;}
+  details.hint[open] summary::after, details.faq[open] summary::after{content:"閉じる ▲"; background:#8A96A0;}
+  details.hint:not([open]):hover{box-shadow:0 2px 8px rgba(122,91,0,.25);}
+  details.faq:not([open]):hover{box-shadow:0 2px 8px rgba(31,56,100,.18);}
+  details.hint summary:hover, details.faq summary:hover{text-decoration:underline;}
+  details.hint summary:focus-visible, details.faq summary:focus-visible{outline:3px solid #1E7F8C; outline-offset:2px; border-radius:4px;}
+
+  /* ===== 演習1・2 で追加 ===== */
+  code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace; background:#EEF1F5; border:1px solid #DDE3EC;
+       border-radius:4px; padding:0 5px; font-size:.92em; word-break:break-all;}
+  .given code{background:#fff;}
+  ul{padding-left:22px;}
+:root{--navy:#1F3864;--navy-light:#2E5395;--accent:#F4B400;--bg:#F5F7FA;--card:#FFFFFF;--border:#DDE3EC;--text:#26313F;--muted:#5B6B7C;--hint-bg:#FFF8E1;--hint-border:#F0C244;--given-bg:#EEF3FA;--code-bg:#1E2530;--code-text:#E8ECF1;--code-border:#333B47;--danger:#B3261E;--danger-bg:#FDECEA;--ok:#1E7F4C;--ok-bg:#E8F5EE;--teal:#1E7F8C;--teal-bg:#EAF6F7}
+/* コードブロック */
+.code-block{margin:12px 0 16px;border-radius:8px;overflow:hidden;border:1px solid var(--code-border);background:var(--code-bg)}
+.code-head{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#2A323F;color:#C9D2DE;padding:6px 12px;font-size:12.5px;font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace}
+.code-head .label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.code-head .kind{font-family:"Meiryo",sans-serif;font-size:11px;background:#475569;color:#fff;border-radius:10px;padding:1px 8px}
+.code-head .kind.new{background:var(--teal)}
+.code-head .kind.edit{background:#8A5A00}
+.copy-btn{background:#475569;color:#fff;border:none;padding:3px 12px;border-radius:4px;font-size:12px;cursor:pointer;white-space:nowrap;font-family:"Meiryo",sans-serif}
+.copy-btn:hover{background:var(--teal)}
+.copy-btn.copied{background:var(--ok)}
+.code-block pre{margin:0;padding:12px 16px;overflow-x:auto;color:var(--code-text);font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;font-size:13.5px;line-height:1.7}
+.code-block pre code{background:none;padding:0;color:inherit;font-size:inherit;word-break:normal;white-space:pre}
+.code-block.numbered pre code{counter-reset:ln}
+.code-block.numbered .l{counter-increment:ln}
+.code-block.numbered .l::before{content:counter(ln);display:inline-block;width:2.2em;margin-right:1em;text-align:right;color:#6B7686;user-select:none}
+.code-block .cm{color:#8FB58F}
+.code-block.cmd{background:#0F172A}
+.code-block.out{background:#F3F4F6;border-color:var(--border)}
+.code-block.out .code-head{background:#E2E8F0;color:#475569}
+.code-block.out pre{color:#1F2937}
+.code-block.secret{border:2px solid var(--danger)}
+.code-block.secret .code-head{background:#5B1B17;color:#FDECEA}
+/* AI への指示の例 */
+.prompt{border:1px solid #BFD8DC;border-left:6px solid var(--teal);background:var(--teal-bg);border-radius:0 8px 8px 0;margin:12px 0 16px}
+.prompt .p-head{display:flex;justify-content:space-between;align-items:center;padding:8px 14px 0;font-size:13px;font-weight:700;color:var(--teal)}
+.prompt pre{margin:0;padding:6px 16px 14px;white-space:pre-wrap;font-family:"Meiryo","Hiragino Kaku Gothic ProN",sans-serif;font-size:14.5px;line-height:1.75;color:var(--text)}
+.prompt pre code{background:none;padding:0;font-family:inherit;font-size:inherit;word-break:normal}
+/* 補足 */
+.callout{border-left:5px solid var(--teal);background:var(--teal-bg);padding:10px 16px;margin:12px 0;border-radius:0 8px 8px 0;font-size:14.5px}
+.callout.warn2{border-color:#D97706;background:#FFFBEB}
+.callout.danger{border-color:var(--danger);background:var(--danger-bg)}
+.callout.ok{border-color:var(--ok);background:var(--ok-bg)}
+.callout .c-head{font-weight:700;font-size:13px;margin-bottom:2px;color:var(--teal)}
+.callout.warn2 .c-head{color:#92400E}
+.callout.danger .c-head{color:var(--danger)}
+.callout.ok .c-head{color:var(--ok)}
+.callout p{margin:.2em 0}
+.callout ul{margin:.3em 0;padding-left:20px}
+.read-list{list-style:none;padding:0;margin:8px 0}
+.read-list li{position:relative;padding:8px 12px 8px 44px;border-bottom:1px dashed var(--border);font-size:15px}
+.read-list li .num{position:absolute;left:6px;top:9px;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:26px}
+
+.tbl{overflow-x:auto}
+details.fold{background:#fff;border:1px solid var(--border);border-radius:8px;margin:10px 0}
+details.fold>summary{cursor:pointer;list-style:none;padding:10px 16px;font-weight:700;color:var(--navy);display:flex;justify-content:space-between;align-items:center;gap:10px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .open-badge{flex-shrink:0;font-size:12px;font-weight:700;background:var(--given-bg);color:var(--navy-light);border:1px solid #C9D9EF;border-radius:12px;padding:1px 10px}
+details.fold[open]>summary .open-badge{background:var(--navy-light);color:#fff}
+details.fold>.fold-body{padding:0 16px 12px}
+.os{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.os>div{min-width:0}
+.os>div>.os-name{font-size:13px;font-weight:700;color:var(--navy);margin:6px 0 -6px}
+code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;background:#EEF1F5;border:1px solid #DDE3EC;border-radius:4px;padding:0 5px;font-size:.92em;overflow-wrap:anywhere}
+.code-block pre code, .prompt pre code{border:none}
+.given code{background:#fff}
+ul{padding-left:22px}
+table{border-collapse:collapse;width:100%;margin:10px 0 4px;font-size:14px}
+th,td{border:1px solid #DDE3EC;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#1F3864;color:#fff;font-weight:600}
+.predict td:last-child{width:120px}
+.sev{display:inline-block;border-radius:10px;padding:0 9px;font-size:12px;font-weight:700;color:#fff}
+.sev.h{background:#B3261E}.sev.m{background:#B7791F}.sev.l{background:#5B6B7C}
+.prompt pre,.prompt pre code{font-family:"Meiryo","メイリオ","Noto Sans CJK JP",sans-serif}
+.copy-btn,.code-head .kind{font-family:"Meiryo","メイリオ","Noto Sans CJK JP",sans-serif}
+@media print{.copy-btn{display:none}details{display:block}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap" style="padding:0;"><div class="eyebrow">Terraform × AWS 入門　第2章　演習1</div><h1>演習1　解説資料（答えと考え方）</h1><p>自分の予想と、実際の plan の出力を見比べてください</p></div></header><div class="wrap"><div class="goal-box"><p style="margin:0;">コードを読むときは、<b>resource の数 → 参照（矢印） → 設定の中身</b>の順に見ると、plan の出力をほぼ予想できます。予想と plan が合わないところが、読み落としていたところです。</p></div><section><h2 class="section-title">問題1　レポート用のバケットの答え</h2><div class="tbl"><table><tr><th style="width:22%">欄</th><th>答え</th></tr><tr><td>① 作られるリソース</td><td><b>3つ</b>：<code>aws_s3_bucket.reports</code>・<code>aws_s3_bucket_versioning.reports</code>・<code>aws_s3_bucket_public_access_block.reports</code>（Plan: 3 to add）</td></tr><tr><td>② 主な設定</td><td>名前は <code>tfaws-ex1-reports-</code> の後に Terraform が自動で文字を付ける（plan では <code>known after apply</code>）。バージョニングは有効。パブリックアクセスは4つとも ON（ブロックする）。タグ Course = tfaws</td></tr><tr><td>③ 作られる順番</td><td><b>バケットが先</b>。残りの2つは <code>aws_s3_bucket.reports.id</code>（バケットの名前）を参照しているので、バケットができるまで作れない。2つの間には参照が無いので、同時に作られる</td></tr><tr><td>④ 消される順番</td><td>作るときの逆。<b>設定の2つが先に消え、最後にバケット</b></td></tr></table></div><details class="fold"><summary><span>実際の plan の出力（2026-09-29 に CloudShell で実行）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><div class="code-block out"><div class="code-head"><span class="label">terraform plan</span></div><pre><code>Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # aws_s3_bucket.reports will be created
+  + resource "aws_s3_bucket" "reports" {
+      + acceleration_status         = (known after apply)
+      + acl                         = (known after apply)
+      + arn                         = (known after apply)
+      + bucket                      = (known after apply)
+      + bucket_domain_name          = (known after apply)
+      + bucket_namespace            = (known after apply)
+      + bucket_prefix               = "tfaws-ex1-reports-"
+      + bucket_region               = (known after apply)
+      + bucket_regional_domain_name = (known after apply)
+      + force_destroy               = false
+      + hosted_zone_id              = (known after apply)
+      + id                          = (known after apply)
+      + object_lock_enabled         = (known after apply)
+      + policy                      = (known after apply)
+      + region                      = "ap-northeast-1"
+      + request_payer               = (known after apply)
+      + tags                        = {
+          + "Course" = "tfaws"
+        }
+      + tags_all                    = {
+          + "Course" = "tfaws"
+        }
+      + website_domain              = (known after apply)
+      + website_endpoint            = (known after apply)
+
+      + cors_rule (known after apply)
+
+      + grant (known after apply)
+
+      + lifecycle_rule (known after apply)
+
+      + logging (known after apply)
+
+      + object_lock_configuration (known after apply)
+
+      + replication_configuration (known after apply)
+
+      + server_side_encryption_configuration (known after apply)
+
+      + versioning (known after apply)
+
+      + website (known after apply)
+    }
+
+  # aws_s3_bucket_public_access_block.reports will be created
+  + resource "aws_s3_bucket_public_access_block" "reports" {
+      + block_public_acls       = true
+      + block_public_policy     = true
+      + bucket                  = (known after apply)
+      + id                      = (known after apply)
+      + ignore_public_acls      = true
+      + region                  = "ap-northeast-1"
+      + restrict_public_buckets = true
+    }
+
+  # aws_s3_bucket_versioning.reports will be created
+  + resource "aws_s3_bucket_versioning" "reports" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+      + region = "ap-northeast-1"
+
+      + versioning_configuration {
+          + mfa_delete = (known after apply)
+          + status     = "Enabled"
+        }
+    }
+
+Plan: 3 to add, 0 to change, 0 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.</code></pre></div></div></details><div class="explain"><span class="explain-label">解説</span><p><code>bucket = aws_s3_bucket.reports.id</code> のような参照は、「この値が決まるまで待つ」という<b>矢印</b>になります。Terraform はこの矢印から順番を決めるので、コードに書いた順番（上から下）は関係ありません（講義「参照と依存関係」）。</p></div></section><section><h2 class="section-title">問題2　セキュリティグループの答え</h2><div class="tbl"><table><tr><th style="width:22%">欄</th><th>答え</th></tr><tr><td>① 作られるリソース</td><td><b>3つ</b>：セキュリティグループ・入口のルール・出口のルール（Plan: 3 to add）。<code>data "aws_vpc"</code> は既定の VPC を<b>読むだけ</b>なので数に入らない</td></tr><tr><td>② 主な設定</td><td>入口は 80番（HTTP）を <code>203.0.113.0/24</code> からだけ許可。出口は <code>ip_protocol = "-1"</code>（すべての通信）をどこへでも許可。SSH（22番）は開いていない</td></tr><tr><td>③ 作られる順番</td><td>① data で VPC の ID を読む → ② セキュリティグループ → ③ 2つのルール（グループの ID を参照しているため。2つは同時）</td></tr><tr><td>④ 消される順番</td><td>ルール2つ → セキュリティグループ。VPC は Terraform が作ったものではないので消されない</td></tr></table></div><details class="fold"><summary><span>実際の plan の出力</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><div class="code-block out"><div class="code-head"><span class="label">terraform plan</span></div><pre><code>data.aws_vpc.default: Reading...
+data.aws_vpc.default: Read complete after 0s [id=vpc-0f72ec5233c467208]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # aws_security_group.web will be created
+  + resource "aws_security_group" "web" {
+      + arn                    = (known after apply)
+      + description            = "Allow HTTP from the office"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = "tfaws-ex1-web-sg"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "ap-northeast-1"
+      + revoke_rules_on_delete = false
+      + tags_all               = (known after apply)
+      + vpc_id                 = "vpc-0f72ec5233c467208"
+    }
+
+  # aws_vpc_security_group_egress_rule.all will be created
+  + resource "aws_vpc_security_group_egress_rule" "all" {
+      + arn                    = (known after apply)
+      + cidr_ipv4              = "0.0.0.0/0"
+      + id                     = (known after apply)
+      + ip_protocol            = "-1"
+      + region                 = "ap-northeast-1"
+      + security_group_id      = (known after apply)
+      + security_group_rule_id = (known after apply)
+      + tags_all               = {}
+    }
+
+  # aws_vpc_security_group_ingress_rule.http will be created
+  + resource "aws_vpc_security_group_ingress_rule" "http" {
+      + arn                    = (known after apply)
+      + cidr_ipv4              = "203.0.113.0/24"
+      + from_port              = 80
+      + id                     = (known after apply)
+      + ip_protocol            = "tcp"
+      + region                 = "ap-northeast-1"
+      + security_group_id      = (known after apply)
+      + security_group_rule_id = (known after apply)
+      + tags_all               = {}
+      + to_port                = 80
+    }
+
+Plan: 3 to add, 0 to change, 0 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.</code></pre></div></div></details><div class="explain"><span class="explain-label">解説</span><p>plan の最初の方の <code>data.aws_vpc.default: Reading...</code> の行が、既存の VPC を読んでいるところです。data で読んだ値（VPC の ID）は plan の時点で分かるので、<code>vpc_id</code> には実際の ID が表示されます。一方、セキュリティグループの <code>id</code> は作るまで分からないため、ルールの <code>security_group_id</code> は <code>(known after apply)</code> です。</p></div></section><section><h2 class="section-title">問題3　ページを置くバケットの答え</h2><div class="tbl"><table><tr><th style="width:22%">欄</th><th>答え</th></tr><tr><td>① 作られるリソース</td><td><b>3つ</b>：バケット・<code>index.html</code>・<code>notice.txt</code>（Plan: 3 to add）。<code>output</code> はリソースではなく、plan の最後の「Changes to Outputs」に出る</td></tr><tr><td>② 主な設定</td><td><code>index.html</code> は HTML として（<code>content_type = "text/html"</code>）、<code>notice.txt</code> は文字として置かれる。中身はコードに書いた文字列</td></tr><tr><td>③ 作られる順番</td><td>バケット → <code>index.html</code> → <code>notice.txt</code>。2つのファイルはどちらもバケットを参照しているが、<code>depends_on</code> があるので notice は index の後になる</td></tr><tr><td>④ 消される順番</td><td><code>notice.txt</code> → <code>index.html</code> → バケット</td></tr></table></div><details class="fold"><summary><span>実際の plan の出力</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><div class="code-block out"><div class="code-head"><span class="label">terraform plan</span></div><pre><code>Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # aws_s3_bucket.site will be created
+  + resource "aws_s3_bucket" "site" {
+      + acceleration_status         = (known after apply)
+      + acl                         = (known after apply)
+      + arn                         = (known after apply)
+      + bucket                      = (known after apply)
+      + bucket_domain_name          = (known after apply)
+      + bucket_namespace            = (known after apply)
+      + bucket_prefix               = "tfaws-ex1-site-"
+      + bucket_region               = (known after apply)
+      + bucket_regional_domain_name = (known after apply)
+      + force_destroy               = false
+      + hosted_zone_id              = (known after apply)
+      + id                          = (known after apply)
+      + object_lock_enabled         = (known after apply)
+      + policy                      = (known after apply)
+      + region                      = "ap-northeast-1"
+      + request_payer               = (known after apply)
+      + tags_all                    = (known after apply)
+      + website_domain              = (known after apply)
+      + website_endpoint            = (known after apply)
+
+      + cors_rule (known after apply)
+
+      + grant (known after apply)
+
+      + lifecycle_rule (known after apply)
+
+      + logging (known after apply)
+
+      + object_lock_configuration (known after apply)
+
+      + replication_configuration (known after apply)
+
+      + server_side_encryption_configuration (known after apply)
+
+      + versioning (known after apply)
+
+      + website (known after apply)
+    }
+
+  # aws_s3_object.index will be created
+  + resource "aws_s3_object" "index" {
+      + acl                    = (known after apply)
+      + arn                    = (known after apply)
+      + bucket                 = (known after apply)
+      + bucket_key_enabled     = (known after apply)
+      + checksum_crc32         = (known after apply)
+      + checksum_crc32c        = (known after apply)
+      + checksum_crc64nvme     = (known after apply)
+      + checksum_sha1          = (known after apply)
+      + checksum_sha256        = (known after apply)
+      + content                = "&lt;h1&gt;Hello from Terraform&lt;/h1&gt;"
+      + content_type           = "text/html"
+      + etag                   = (known after apply)
+      + force_destroy          = false
+      + id                     = (known after apply)
+      + key                    = "index.html"
+      + kms_key_id             = (known after apply)
+      + region                 = "ap-northeast-1"
+      + server_side_encryption = (known after apply)
+      + storage_class          = (known after apply)
+      + tags_all               = (known after apply)
+      + version_id             = (known after apply)
+    }
+
+  # aws_s3_object.notice will be created
+  + resource "aws_s3_object" "notice" {
+      + acl                    = (known after apply)
+      + arn                    = (known after apply)
+      + bucket                 = (known after apply)
+      + bucket_key_enabled     = (known after apply)
+      + checksum_crc32         = (known after apply)
+      + checksum_crc32c        = (known after apply)
+      + checksum_crc64nvme     = (known after apply)
+      + checksum_sha1          = (known after apply)
+      + checksum_sha256        = (known after apply)
+      + content                = "index.html is ready"
+      + content_type           = "text/plain"
+      + etag                   = (known after apply)
+      + force_destroy          = false
+      + id                     = (known after apply)
+      + key                    = "notice.txt"
+      + kms_key_id             = (known after apply)
+      + region                 = "ap-northeast-1"
+      + server_side_encryption = (known after apply)
+      + storage_class          = (known after apply)
+      + tags_all               = (known after apply)
+      + version_id             = (known after apply)
+    }
+
+Plan: 3 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + bucket_name = (known after apply)
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.</code></pre></div></div></details><div class="explain"><span class="explain-label">解説</span><p><code>depends_on</code> は、<b>参照だけでは表せない順番</b>を書くためのものです。ここでは「index.html を置いてから、準備できたというお知らせを置く」という順番を表しています。参照で順番が決まるときは <code>depends_on</code> は要りません。書きすぎると、並べて作れるものが待たされて apply が遅くなったり、読みにくくなったりします。</p><p>また、destroy ではファイル（<code>aws_s3_object</code>）が先に消えるので、バケットは空になってから消されます。<b>Terraform が知らないファイル</b>が入っていると、こうはいきません（演習4 のラボ1 で体験します）。</p></div></section><section><h2 class="section-title">問題4　AI が書いたコードの答え</h2><div class="tbl"><table><tr><th style="width:6%"></th><th style="width:28%">問題</th><th style="width:33%">起きること</th><th>直し方</th></tr><tr><td><span class='sev h'>高</span></td><td><code>access_key</code>・<code>secret_key</code> をコードに直書き</td><td>コードを共有・Git に入れた時点で鍵が漏れる。不正利用で高額の請求になる事故が多い</td><td>書かない。CloudShell はサインインしたユーザーの権限で動く。パソコンでも環境変数やプロファイルを使う</td></tr><tr><td><span class='sev h'>高</span></td><td><code>acl = "public-read"</code></td><td>今の AWS では、新しいバケットは ACL が無効で、パブリックアクセスのブロックも既定で有効なので、apply がエラーになる。設定を緩めて通すと、バケットの中身を世界中の誰でも読める</td><td>公開しない。<code>aws_s3_bucket_public_access_block</code> を付けて4つとも true に</td></tr><tr><td><span class='sev h'>高</span></td><td>SSH（22番）を <code>0.0.0.0/0</code> に開放</td><td>世界中から管理用の入口に接続を試みられる</td><td>開けない。どうしても必要なら自分の IP の <code>/32</code> だけ。サーバーの操作は Session Manager などを使う</td></tr><tr><td><span class='sev m'>中</span></td><td><code>acl</code>・<code>versioning</code> をバケットの中に書く古い書き方</td><td>AWS プロバイダーの新しい版では、使わない書き方として警告が出る（下の validate の出力）</td><td><code>aws_s3_bucket_versioning</code> など、別のリソースに分ける（第2章の後半のハンズオン）</td></tr><tr><td><span class='sev m'>中</span></td><td><code>terraform</code> ブロックが無い（版を固定していない）</td><td>いつ・誰が実行するかで違う版が入り、結果が変わる</td><td><code>required_version</code> と <code>required_providers</code> を書く</td></tr><tr><td><span class='sev m'>中</span></td><td>バケット名 <code>my-company-data</code> を直書き</td><td>名前は世界で1つだけ。ほかの人がすでに使っていれば作れず、2回目も作れない</td><td><code>bucket_prefix</code> を使う（第1章のハンズオン）</td></tr><tr><td><span class='sev l'>低</span></td><td>セキュリティグループに <code>vpc_id</code> が無い・出口のルールが無い</td><td>既定の VPC に作られる。Terraform で作ると、出口のルールを書かない限り外への通信がすべて止まる</td><td>置く VPC を明示し、必要な出口のルールを書く</td></tr></table></div><details class="fold"><summary><span>terraform validate の出力（AWS プロバイダーの最新の版で実行）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><div class="code-block out"><div class="code-head"><span class="label">terraform validate</span></div><pre><code>Warning: Argument is deprecated
+
+  with aws_s3_bucket.data,
+  on main.tf line 8, in resource "aws_s3_bucket" "data":
+   8: resource "aws_s3_bucket" "data" {
+
+versioning is deprecated. Use the aws_s3_bucket_versioning resource instead.
+
+(and one more similar warning elsewhere)
+Success! The configuration is valid, but there were some validation warnings
+as shown above.</code></pre></div></div></details><h3 class='sub-title'>直したコードの例（S3 の部分）</h3><div class="code-block numbered "><div class="code-head"><span class="label">q4_ai_draft/main.tf（解答例・抜粋）</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">terraform {</span>
+<span class="l">  required_version = "&gt;= 1.17.0"</span>
+<span class="l"></span>
+<span class="l">  required_providers {</span>
+<span class="l">    aws = {</span>
+<span class="l">      source  = "hashicorp/aws"</span>
+<span class="l">      version = "~&gt; 6.0"</span>
+<span class="l">    }</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">provider "aws" {</span>
+<span class="l">  region = "ap-northeast-1"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket" "data" {</span>
+<span class="l">  bucket_prefix = "tfaws-data-"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket_versioning" "data" {</span>
+<span class="l">  bucket = aws_s3_bucket.data.id</span>
+<span class="l"></span>
+<span class="l">  versioning_configuration {</span>
+<span class="l">    status = "Enabled"</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket_public_access_block" "data" {</span>
+<span class="l">  bucket = aws_s3_bucket.data.id</span>
+<span class="l"></span>
+<span class="l">  block_public_acls       = true</span>
+<span class="l">  block_public_policy     = true</span>
+<span class="l">  ignore_public_acls      = true</span>
+<span class="l">  restrict_public_buckets = true</span>
+<span class="l">}</span></code></pre></div><div class="prompt"><div class="p-head"><span>💬 直させるときの指示の例</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>次の Terraform のコードを、以下の条件で直してください。
+・Terraform 1.17 と AWS プロバイダー 6 系（~&gt; 6.0）で書く。terraform ブロックで版を固定する
+・provider にアクセスキー・シークレットキーを書かない
+・S3 バケットは公開しない。acl は使わず、aws_s3_bucket_public_access_block で4つとも true にする
+・バージョニングは aws_s3_bucket_versioning で設定する（バケットの中に書かない）
+・バケット名は bucket_prefix = "tfaws-data-" にする
+・セキュリティグループには 22番のルールを作らない
+（ここに AI が書いたコードを貼る）</code></pre></div><div class="explain"><span class="explain-label">解説</span><p>AI のコードは、<b>動くかどうか</b>より先に、<b>安全かどうか</b>を見ます。秘密の情報・公開の範囲・古い書き方の3つは、plan を見る前にコードで気づけます（講義「AI に Terraform を書かせるコツと確かめ方」）。validate の警告は「古い書き方」の手がかりになりますが、<b>公開しすぎ・直書きの鍵は警告されません</b>。人が読んで止めるしかありません。</p></div></section><section><h2 class="section-title">よくある質問</h2><details class="faq"><summary>plan の出力の順番と、作られる順番は同じですか？</summary><p>同じではありません。plan はリソースを<b>名前の順</b>に並べて表示します。実際に作られる順番は、参照の矢印で決まります。apply の出力（<code>Creating...</code> と <code>Creation complete</code> の行）を見ると、実際の順番が分かります。</p></details><details class="faq"><summary><code>depends_on</code> は、参照があっても書いた方が安全ですか？</summary><p>いいえ。参照があれば順番は決まるので、重ねて書く必要はありません。<code>depends_on</code> は、参照では表せない順番だけに使います（講義「参照と依存関係」）。</p></details></section><section><h2 class="section-title">自己チェックの振り返り</h2><ul class="checklist-review"><li>data と output を「to add」の数に入れずに数えられましたか</li><li>作られる順番を、どの参照があるからかで説明できましたか</li><li>問題4 で、秘密の情報・公開しすぎ・古い書き方の3つを見つけられましたか</li></ul></section></div>
+<script>
+function copyText(btn){
+  const box = btn.closest('.code-block, .prompt');
+  const code = box.querySelector('pre code');
+  const text = code.innerText.replace(/\n$/, '');
+  const done = () => { btn.textContent = 'コピーしました'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'コピー'; btn.classList.remove('copied'); }, 1800); };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done, () => fallback(text, done));
+  } else { fallback(text, done); }
+}
+function fallback(text, done){
+  const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+  document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } finally { document.body.removeChild(t); }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>演習3 解説資料｜Terraform × AWS 入門</title>
+<style>
+  :root{
+    --navy:#1F3864; --navy-light:#2E5395; --accent:#F4B400; --bg:#F5F7FA;
+    --card:#FFFFFF; --border:#DDE3EC; --text:#26313F; --muted:#5B6B7C;
+    --exp-bg:#EAF3EE; --exp-border:#6FA98A; --given-bg:#EEF3FA;
+    --code-bg:#1E2530; --code-text:#E8ECF1; --code-border:#333B47;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,メイリオ,Noto Sans CJK JP,Arial,sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.75; font-size:16px;
+  }
+  header.hero{
+    background:linear-gradient(135deg,#33484F 0%, #4C6B72 100%);
+    color:#fff; padding:36px 24px 30px;
+  }
+  header.hero .eyebrow{font-size:13px; letter-spacing:.08em; opacity:.8; margin-bottom:6px;}
+  header.hero h1{margin:0 0 10px; font-size:26px;}
+  header.hero p{margin:0; opacity:.92; font-size:14px;}
+  .wrap{max-width:920px; margin:0 auto; padding:0 20px 80px;}
+  .goal-box{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:20px 24px; margin-top:-20px; box-shadow:0 4px 14px rgba(31,56,100,.08);
+  }
+  section{margin-top:40px;}
+  h2.section-title{
+    font-size:20px; color:var(--navy); border-bottom:3px solid var(--navy);
+    padding-bottom:8px; margin-bottom:18px;
+  }
+  h3.sub-title{
+    font-size:16px; color:var(--navy-light); margin:26px 0 10px;
+    padding-left:10px; border-left:5px solid var(--navy-light);
+  }
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:20px 24px; margin-bottom:16px;
+  }
+  .term{color:var(--navy); font-weight:700;}
+  table{border-collapse:collapse; width:100%; margin:10px 0 4px; font-size:13.5px;}
+  th,td{border:1px solid var(--border); padding:7px 9px; text-align:left;}
+  th{background:var(--navy); color:#fff; font-weight:600;}
+  tr:nth-child(even) td{background:#FAFBFD;}
+  .explain{
+    background:var(--exp-bg); border:1px solid var(--exp-border); border-radius:8px;
+    padding:14px 18px; margin-top:12px;
+  }
+  .explain .explain-label{
+    display:inline-block; color:#2C6E49; font-weight:700; font-size:13px; margin-bottom:6px;
+  }
+  .explain p{margin:6px 0; font-size:14.5px;}
+  .note{font-size:13px; color:var(--muted);}
+  .code-block .hl{color:#8FCAD2; font-weight:700;}
+  .code-block .dim{color:#8B98A8;}
+  ul.checklist-review{list-style:none; padding:0; margin:0;}
+  ul.checklist-review li{
+    background:#fff; border:1px solid var(--border); border-radius:8px;
+    padding:12px 16px; margin-bottom:10px;
+  }
+  ul.checklist-review li strong{color:var(--navy);}
+  details.faq{
+    background:#fff; border:1px solid var(--border); border-radius:8px;
+    margin-bottom:10px; padding:2px 16px;
+  }
+  details.faq summary{cursor:pointer; font-weight:700; color:var(--navy); padding:12px 0; list-style:none;}
+  details.faq summary::-webkit-details-marker{display:none;}
+  details.faq summary::before{content:"Q. ";}
+  details.faq[open] summary{border-bottom:1px solid var(--border); margin-bottom:10px;}
+  details.faq p{margin:0 0 12px; font-size:14.5px;}
+
+  figure{margin:18px 0; text-align:center;}
+  figure svg{max-width:100%; height:auto; border:1px solid #D7E3E6; border-radius:8px; background:#fff;}
+  figcaption{font-size:13px; color:#5A6B75; margin-top:8px;}
+  code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace; background:#EEF3FA; padding:1px 5px; border-radius:4px;}
+
+  @media (max-width:640px){ table{font-size:12.5px;} th,td{padding:6px 7px;} }
+
+  /* ===== 折りたたみ（details.hint／details.faq）を「開ける」と分かるようにする（2026-09-25 ユーザー指摘・2-3 と同じ対策） ===== */
+  details.hint summary, details.faq summary{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  details.hint summary::after, details.faq summary::after{
+    content:"クリックして開く ▼"; margin-left:auto; white-space:nowrap;
+    font-size:12px; font-weight:700; color:#fff; background:#B07D00;
+    border-radius:12px; padding:3px 12px;
+  }
+  details.faq summary::after{background:#2E5395;}
+  details.hint[open] summary::after, details.faq[open] summary::after{content:"閉じる ▲"; background:#8A96A0;}
+  details.hint:not([open]):hover{box-shadow:0 2px 8px rgba(122,91,0,.25);}
+  details.faq:not([open]):hover{box-shadow:0 2px 8px rgba(31,56,100,.18);}
+  details.hint summary:hover, details.faq summary:hover{text-decoration:underline;}
+  details.hint summary:focus-visible, details.faq summary:focus-visible{outline:3px solid #1E7F8C; outline-offset:2px; border-radius:4px;}
+
+  /* ===== 演習1・2 で追加 ===== */
+  code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace; background:#EEF1F5; border:1px solid #DDE3EC;
+       border-radius:4px; padding:0 5px; font-size:.92em; word-break:break-all;}
+  .given code{background:#fff;}
+  ul{padding-left:22px;}
+:root{--navy:#1F3864;--navy-light:#2E5395;--accent:#F4B400;--bg:#F5F7FA;--card:#FFFFFF;--border:#DDE3EC;--text:#26313F;--muted:#5B6B7C;--hint-bg:#FFF8E1;--hint-border:#F0C244;--given-bg:#EEF3FA;--code-bg:#1E2530;--code-text:#E8ECF1;--code-border:#333B47;--danger:#B3261E;--danger-bg:#FDECEA;--ok:#1E7F4C;--ok-bg:#E8F5EE;--teal:#1E7F8C;--teal-bg:#EAF6F7}
+/* コードブロック */
+.code-block{margin:12px 0 16px;border-radius:8px;overflow:hidden;border:1px solid var(--code-border);background:var(--code-bg)}
+.code-head{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#2A323F;color:#C9D2DE;padding:6px 12px;font-size:12.5px;font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace}
+.code-head .label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.code-head .kind{font-family:"Meiryo",sans-serif;font-size:11px;background:#475569;color:#fff;border-radius:10px;padding:1px 8px}
+.code-head .kind.new{background:var(--teal)}
+.code-head .kind.edit{background:#8A5A00}
+.copy-btn{background:#475569;color:#fff;border:none;padding:3px 12px;border-radius:4px;font-size:12px;cursor:pointer;white-space:nowrap;font-family:"Meiryo",sans-serif}
+.copy-btn:hover{background:var(--teal)}
+.copy-btn.copied{background:var(--ok)}
+.code-block pre{margin:0;padding:12px 16px;overflow-x:auto;color:var(--code-text);font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;font-size:13.5px;line-height:1.7}
+.code-block pre code{background:none;padding:0;color:inherit;font-size:inherit;word-break:normal;white-space:pre}
+.code-block.numbered pre code{counter-reset:ln}
+.code-block.numbered .l{counter-increment:ln}
+.code-block.numbered .l::before{content:counter(ln);display:inline-block;width:2.2em;margin-right:1em;text-align:right;color:#6B7686;user-select:none}
+.code-block .cm{color:#8FB58F}
+.code-block.cmd{background:#0F172A}
+.code-block.out{background:#F3F4F6;border-color:var(--border)}
+.code-block.out .code-head{background:#E2E8F0;color:#475569}
+.code-block.out pre{color:#1F2937}
+.code-block.secret{border:2px solid var(--danger)}
+.code-block.secret .code-head{background:#5B1B17;color:#FDECEA}
+/* AI への指示の例 */
+.prompt{border:1px solid #BFD8DC;border-left:6px solid var(--teal);background:var(--teal-bg);border-radius:0 8px 8px 0;margin:12px 0 16px}
+.prompt .p-head{display:flex;justify-content:space-between;align-items:center;padding:8px 14px 0;font-size:13px;font-weight:700;color:var(--teal)}
+.prompt pre{margin:0;padding:6px 16px 14px;white-space:pre-wrap;font-family:"Meiryo","Hiragino Kaku Gothic ProN",sans-serif;font-size:14.5px;line-height:1.75;color:var(--text)}
+.prompt pre code{background:none;padding:0;font-family:inherit;font-size:inherit;word-break:normal}
+/* 補足 */
+.callout{border-left:5px solid var(--teal);background:var(--teal-bg);padding:10px 16px;margin:12px 0;border-radius:0 8px 8px 0;font-size:14.5px}
+.callout.warn2{border-color:#D97706;background:#FFFBEB}
+.callout.danger{border-color:var(--danger);background:var(--danger-bg)}
+.callout.ok{border-color:var(--ok);background:var(--ok-bg)}
+.callout .c-head{font-weight:700;font-size:13px;margin-bottom:2px;color:var(--teal)}
+.callout.warn2 .c-head{color:#92400E}
+.callout.danger .c-head{color:var(--danger)}
+.callout.ok .c-head{color:var(--ok)}
+.callout p{margin:.2em 0}
+.callout ul{margin:.3em 0;padding-left:20px}
+.read-list{list-style:none;padding:0;margin:8px 0}
+.read-list li{position:relative;padding:8px 12px 8px 44px;border-bottom:1px dashed var(--border);font-size:15px}
+.read-list li .num{position:absolute;left:6px;top:9px;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:26px}
+
+.tbl{overflow-x:auto}
+details.fold{background:#fff;border:1px solid var(--border);border-radius:8px;margin:10px 0}
+details.fold>summary{cursor:pointer;list-style:none;padding:10px 16px;font-weight:700;color:var(--navy);display:flex;justify-content:space-between;align-items:center;gap:10px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .open-badge{flex-shrink:0;font-size:12px;font-weight:700;background:var(--given-bg);color:var(--navy-light);border:1px solid #C9D9EF;border-radius:12px;padding:1px 10px}
+details.fold[open]>summary .open-badge{background:var(--navy-light);color:#fff}
+details.fold>.fold-body{padding:0 16px 12px}
+.os{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.os>div{min-width:0}
+.os>div>.os-name{font-size:13px;font-weight:700;color:var(--navy);margin:6px 0 -6px}
+code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;background:#EEF1F5;border:1px solid #DDE3EC;border-radius:4px;padding:0 5px;font-size:.92em;overflow-wrap:anywhere}
+.code-block pre code, .prompt pre code{border:none}
+.given code{background:#fff}
+ul{padding-left:22px}
+table{border-collapse:collapse;width:100%;margin:10px 0 4px;font-size:14px}
+th,td{border:1px solid #DDE3EC;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#1F3864;color:#fff;font-weight:600}
+.predict td:last-child{width:120px}
+.sev{display:inline-block;border-radius:10px;padding:0 9px;font-size:12px;font-weight:700;color:#fff}
+.sev.h{background:#B3261E}.sev.m{background:#B7791F}.sev.l{background:#5B6B7C}
+.prompt pre,.prompt pre code{font-family:"Meiryo","メイリオ","Noto Sans CJK JP",sans-serif}
+.copy-btn,.code-head .kind{font-family:"Meiryo","メイリオ","Noto Sans CJK JP",sans-serif}
+@media print{.copy-btn{display:none}details{display:block}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap" style="padding:0;"><div class="eyebrow">Terraform × AWS 入門　第6章　演習3</div><h1>演習3　解説資料（答えと考え方）</h1><p>自分のコードと plan を見比べながら読んでください</p></div></header><div class="wrap"><div class="goal-box"><p style="margin:0;">コードの書き方を直す（リファクタリング）ときの合格の基準は、<b>plan で実物に何も起きないこと</b>です。見た目がきれいになっても、plan に削除や置き換えが出るなら、それは「直した」のではなく「作り直す」変更です。</p></div><section><h2 class="section-title">解答例のコード</h2><div class="code-block numbered "><div class="code-head"><span class="label">tfaws_ex3/variables.tf<span class="kind new">新規</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">variable "env" {</span>
+<span class="l">  description = "環境名（dev または stg）"</span>
+<span class="l">  type        = string</span>
+<span class="l"></span>
+<span class="l">  validation {</span>
+<span class="l">    condition     = contains(["dev", "stg"], var.env)</span>
+<span class="l">    error_message = "env は dev か stg にしてください。"</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">variable "buckets" {</span>
+<span class="l">  description = "作るバケットの用途の一覧"</span>
+<span class="l">  type        = set(string)</span>
+<span class="l">  default     = ["logs", "images", "backups"]</span>
+<span class="l">}</span></code></pre></div><div class="code-block numbered "><div class="code-head"><span class="label">tfaws_ex3/terraform.tfvars<span class="kind new">新規</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">env = "dev"</span></code></pre></div><div class="code-block numbered "><div class="code-head"><span class="label">tfaws_ex3/main.tf<span class="kind edit">置き換え</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">provider "aws" {</span>
+<span class="l">  region = "ap-northeast-1"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">locals {</span>
+<span class="l">  prefix = "tfaws-ex3-${var.env}"</span>
+<span class="l"></span>
+<span class="l">  common_tags = {</span>
+<span class="l">    Course = "tfaws"</span>
+<span class="l">    Env    = var.env</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket" "this" {</span>
+<span class="l">  for_each = var.buckets</span>
+<span class="l"></span>
+<span class="l">  bucket_prefix = "${local.prefix}-${each.key}-"</span>
+<span class="l"></span>
+<span class="l">  tags = merge(local.common_tags, {</span>
+<span class="l">    Name = "${local.prefix}-${each.key}"</span>
+<span class="l">  })</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket_public_access_block" "this" {</span>
+<span class="l">  for_each = aws_s3_bucket.this</span>
+<span class="l"></span>
+<span class="l">  bucket = each.value.id</span>
+<span class="l"></span>
+<span class="l">  block_public_acls       = true</span>
+<span class="l">  block_public_policy     = true</span>
+<span class="l">  ignore_public_acls      = true</span>
+<span class="l">  restrict_public_buckets = true</span>
+<span class="l">}</span></code></pre></div><div class="code-block numbered "><div class="code-head"><span class="label">tfaws_ex3/moved.tf<span class="kind new">新規</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">moved {</span>
+<span class="l">  from = aws_s3_bucket.logs</span>
+<span class="l">  to   = aws_s3_bucket.this["logs"]</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">moved {</span>
+<span class="l">  from = aws_s3_bucket_public_access_block.logs</span>
+<span class="l">  to   = aws_s3_bucket_public_access_block.this["logs"]</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">moved {</span>
+<span class="l">  from = aws_s3_bucket.images</span>
+<span class="l">  to   = aws_s3_bucket.this["images"]</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">moved {</span>
+<span class="l">  from = aws_s3_bucket_public_access_block.images</span>
+<span class="l">  to   = aws_s3_bucket_public_access_block.this["images"]</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">moved {</span>
+<span class="l">  from = aws_s3_bucket.backups</span>
+<span class="l">  to   = aws_s3_bucket.this["backups"]</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">moved {</span>
+<span class="l">  from = aws_s3_bucket_public_access_block.backups</span>
+<span class="l">  to   = aws_s3_bucket_public_access_block.this["backups"]</span>
+<span class="l">}</span></code></pre></div><div class="explain"><span class="explain-label">解説</span><ul><li><b>variables.tf</b>：<code>env</code> に validation を付け、用途の一覧 <code>buckets</code> を <code>set(string)</code> で持たせています。</li><li><b>main.tf</b>：<code>locals</code> に名前の頭と共通のタグをまとめ、<code>for_each</code> で3つを1つのブロックにしました。パブリックアクセスのブロックは <code>for_each = aws_s3_bucket.this</code> として、バケットと同じ名前（キー）で作ります。<code>merge</code> は、共通のタグに Name を足す関数です。</li><li><b>moved.tf</b>：6つのリソースについて、古いアドレスから新しいアドレスへの付け替えを書きます。</li></ul></div></section><section><h2 class="section-title">moved が無いときの plan（止まるべき plan）</h2><div class="code-block out"><div class="code-head"><span class="label">terraform plan（moved.tf を置く前。見出しと集計行だけを抜き出したもの）</span></div><pre><code>  # aws_s3_bucket.backups will be destroyed
+  # (because aws_s3_bucket.backups is not in configuration)
+  # aws_s3_bucket.images will be destroyed
+  # (because aws_s3_bucket.images is not in configuration)
+  # aws_s3_bucket.logs will be destroyed
+  # (because aws_s3_bucket.logs is not in configuration)
+  # aws_s3_bucket.this["backups"] will be created
+  # aws_s3_bucket.this["images"] will be created
+  # aws_s3_bucket.this["logs"] will be created
+  # aws_s3_bucket_public_access_block.backups will be destroyed
+  # (because aws_s3_bucket_public_access_block.backups is not in configuration)
+  # aws_s3_bucket_public_access_block.images will be destroyed
+  # (because aws_s3_bucket_public_access_block.images is not in configuration)
+  # aws_s3_bucket_public_access_block.logs will be destroyed
+  # (because aws_s3_bucket_public_access_block.logs is not in configuration)
+  # aws_s3_bucket_public_access_block.this["backups"] will be created
+  # aws_s3_bucket_public_access_block.this["images"] will be created
+  # aws_s3_bucket_public_access_block.this["logs"] will be created
+Plan: 6 to add, 0 to change, 6 to destroy.</code></pre></div><details class="fold"><summary><span>plan の全文（約390行）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><div class="code-block out"><div class="code-head"><span class="label">terraform plan</span></div><pre><code>Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+  - destroy
+
+Terraform will perform the following actions:
+
+  # aws_s3_bucket.backups will be destroyed
+  # (because aws_s3_bucket.backups is not in configuration)
+  - resource "aws_s3_bucket" "backups" {
+      - arn                         = "arn:aws:s3:::tfaws-ex3-dev-backups-ce601b9bea7c2b147f6c284ddc" -&gt; null
+      - bucket                      = "tfaws-ex3-dev-backups-ce601b9bea7c2b147f6c284ddc" -&gt; null
+      - bucket_domain_name          = "tfaws-ex3-dev-backups-ce601b9bea7c2b147f6c284ddc.s3.amazonaws.com" -&gt; null
+      - bucket_namespace            = "global" -&gt; null
+      - bucket_prefix               = "tfaws-ex3-dev-backups-" -&gt; null
+      - bucket_region               = "ap-northeast-1" -&gt; null
+      - bucket_regional_domain_name = "tfaws-ex3-dev-backups-ce601b9bea7c2b147f6c284ddc.s3.ap-northeast-1.amazonaws.com" -&gt; null
+      - force_destroy               = false -&gt; null
+      - hosted_zone_id              = "Z2M4EHUR26P7ZW" -&gt; null
+      - id                          = "tfaws-ex3-dev-backups-ce601b9bea7c2b147f6c284ddc" -&gt; null
+      - object_lock_enabled         = false -&gt; null
+      - region                      = "ap-northeast-1" -&gt; null
+      - request_payer               = "BucketOwner" -&gt; null
+      - tags                        = {
+          - "Course" = "tfaws"
+          - "Env"    = "dev"
+          - "Name"   = "tfaws-ex3-dev-backups"
+        } -&gt; null
+      - tags_all                    = {
+          - "Course" = "tfaws"
+          - "Env"    = "dev"
+          - "Name"   = "tfaws-ex3-dev-backups"
+        } -&gt; null
+        # (2 unchanged attributes hidden)
+
+      - grant {
+          - id          = "（アカウントの正規 ID。省略）" -&gt; null
+          - permissions = [
+              - "FULL_CONTROL",
+            ] -&gt; null
+          - type        = "CanonicalUser" -&gt; null
+            # (1 unchanged attribute hidden)
+        }
+
+      - server_side_encryption_configuration {
+          - rule {
+              - bucket_key_enabled = false -&gt; null
+
+              - apply_server_side_encryption_by_default {
+                  - sse_algorithm     = "AES256" -&gt; null
+                    # (1 unchanged attribute hidden)
+                }
+            }
+        }
+
+      - versioning {
+          - enabled    = false -&gt; null
+          - mfa_delete = false -&gt; null
+        }
+    }
+
+  # aws_s3_bucket.images will be destroyed
+  # (because aws_s3_bucket.images is not in configuration)
+  - resource "aws_s3_bucket" "images" {
+      - arn                         = "arn:aws:s3:::tfaws-ex3-dev-images-94e2cfa3c4f8924d26973a57ff" -&gt; null
+      - bucket                      = "tfaws-ex3-dev-images-94e2cfa3c4f8924d26973a57ff" -&gt; null
+      - bucket_domain_name          = "tfaws-ex3-dev-images-94e2cfa3c4f8924d26973a57ff.s3.amazonaws.com" -&gt; null
+      - bucket_namespace            = "global" -&gt; null
+      - bucket_prefix               = "tfaws-ex3-dev-images-" -&gt; null
+      - bucket_region               = "ap-northeast-1" -&gt; null
+      - bucket_regional_domain_name = "tfaws-ex3-dev-images-94e2cfa3c4f8924d26973a57ff.s3.ap-northeast-1.amazonaws.com" -&gt; null
+      - force_destroy               = false -&gt; null
+      - hosted_zone_id              = "Z2M4EHUR26P7ZW" -&gt; null
+      - id                          = "tfaws-ex3-dev-images-94e2cfa3c4f8924d26973a57ff" -&gt; null
+      - object_lock_enabled         = false -&gt; null
+      - region                      = "ap-northeast-1" -&gt; null
+      - request_payer               = "BucketOwner" -&gt; null
+      - tags                        = {
+          - "Course" = "tfaws"
+          - "Env"    = "dev"
+          - "Name"   = "tfaws-ex3-dev-images"
+        } -&gt; null
+      - tags_all                    = {
+          - "Course" = "tfaws"
+          - "Env"    = "dev"
+          - "Name"   = "tfaws-ex3-dev-images"
+        } -&gt; null
+        # (2 unchanged attributes hidden)
+
+      - grant {
+          - id          = "（アカウントの正規 ID。省略）" -&gt; null
+          - permissions = [
+              - "FULL_CONTROL",
+            ] -&gt; null
+          - type        = "CanonicalUser" -&gt; null
+            # (1 unchanged attribute hidden)
+        }
+
+      - server_side_encryption_configuration {
+          - rule {
+              - bucket_key_enabled = false -&gt; null
+
+              - apply_server_side_encryption_by_default {
+                  - sse_algorithm     = "AES256" -&gt; null
+                    # (1 unchanged attribute hidden)
+                }
+            }
+        }
+
+      - versioning {
+          - enabled    = false -&gt; null
+          - mfa_delete = false -&gt; null
+        }
+    }
+
+  # aws_s3_bucket.logs will be destroyed
+  # (because aws_s3_bucket.logs is not in configuration)
+  - resource "aws_s3_bucket" "logs" {
+      - arn                         = "arn:aws:s3:::tfaws-ex3-dev-logs-49085515ffd5c4d89cd6e3c0c9" -&gt; null
+      - bucket                      = "tfaws-ex3-dev-logs-49085515ffd5c4d89cd6e3c0c9" -&gt; null
+      - bucket_domain_name          = "tfaws-ex3-dev-logs-49085515ffd5c4d89cd6e3c0c9.s3.amazonaws.com" -&gt; null
+      - bucket_namespace            = "global" -&gt; null
+      - bucket_prefix               = "tfaws-ex3-dev-logs-" -&gt; null
+      - bucket_region               = "ap-northeast-1" -&gt; null
+      - bucket_regional_domain_name = "tfaws-ex3-dev-logs-49085515ffd5c4d89cd6e3c0c9.s3.ap-northeast-1.amazonaws.com" -&gt; null
+      - force_destroy               = false -&gt; null
+      - hosted_zone_id              = "Z2M4EHUR26P7ZW" -&gt; null
+      - id                          = "tfaws-ex3-dev-logs-49085515ffd5c4d89cd6e3c0c9" -&gt; null
+      - object_lock_enabled         = false -&gt; null
+      - region                      = "ap-northeast-1" -&gt; null
+      - request_payer               = "BucketOwner" -&gt; null
+      - tags                        = {
+          - "Course" = "tfaws"
+          - "Env"    = "dev"
+          - "Name"   = "tfaws-ex3-dev-logs"
+        } -&gt; null
+      - tags_all                    = {
+          - "Course" = "tfaws"
+          - "Env"    = "dev"
+          - "Name"   = "tfaws-ex3-dev-logs"
+        } -&gt; null
+        # (2 unchanged attributes hidden)
+
+      - grant {
+          - id          = "（アカウントの正規 ID。省略）" -&gt; null
+          - permissions = [
+              - "FULL_CONTROL",
+            ] -&gt; null
+          - type        = "CanonicalUser" -&gt; null
+            # (1 unchanged attribute hidden)
+        }
+
+      - server_side_encryption_configuration {
+          - rule {
+              - bucket_key_enabled = false -&gt; null
+
+              - apply_server_side_encryption_by_default {
+                  - sse_algorithm     = "AES256" -&gt; null
+                    # (1 unchanged attribute hidden)
+                }
+            }
+        }
+
+      - versioning {
+          - enabled    = false -&gt; null
+          - mfa_delete = false -&gt; null
+        }
+    }
+
+  # aws_s3_bucket.this["backups"] will be created
+  + resource "aws_s3_bucket" "this" {
+      + acceleration_status         = (known after apply)
+      + acl                         = (known after apply)
+      + arn                         = (known after apply)
+      + bucket                      = (known after apply)
+      + bucket_domain_name          = (known after apply)
+      + bucket_namespace            = (known after apply)
+      + bucket_prefix               = "tfaws-ex3-dev-backups-"
+      + bucket_region               = (known after apply)
+      + bucket_regional_domain_name = (known after apply)
+      + force_destroy               = false
+      + hosted_zone_id              = (known after apply)
+      + id                          = (known after apply)
+      + object_lock_enabled         = (known after apply)
+      + policy                      = (known after apply)
+      + region                      = "ap-northeast-1"
+      + request_payer               = (known after apply)
+      + tags                        = {
+          + "Course" = "tfaws"
+          + "Env"    = "dev"
+          + "Name"   = "tfaws-ex3-dev-backups"
+        }
+      + tags_all                    = {
+          + "Course" = "tfaws"
+          + "Env"    = "dev"
+          + "Name"   = "tfaws-ex3-dev-backups"
+        }
+      + website_domain              = (known after apply)
+      + website_endpoint            = (known after apply)
+
+      + cors_rule (known after apply)
+
+      + grant (known after apply)
+
+      + lifecycle_rule (known after apply)
+
+      + logging (known after apply)
+
+      + object_lock_configuration (known after apply)
+
+      + replication_configuration (known after apply)
+
+      + server_side_encryption_configuration (known after apply)
+
+      + versioning (known after apply)
+
+      + website (known after apply)
+    }
+
+  # aws_s3_bucket.this["images"] will be created
+  + resource "aws_s3_bucket" "this" {
+      + acceleration_status         = (known after apply)
+      + acl                         = (known after apply)
+      + arn                         = (known after apply)
+      + bucket                      = (known after apply)
+      + bucket_domain_name          = (known after apply)
+      + bucket_namespace            = (known after apply)
+      + bucket_prefix               = "tfaws-ex3-dev-images-"
+      + bucket_region               = (known after apply)
+      + bucket_regional_domain_name = (known after apply)
+      + force_destroy               = false
+      + hosted_zone_id              = (known after apply)
+      + id                          = (known after apply)
+      + object_lock_enabled         = (known after apply)
+      + policy                      = (known after apply)
+      + region                      = "ap-northeast-1"
+      + request_payer               = (known after apply)
+      + tags                        = {
+          + "Course" = "tfaws"
+          + "Env"    = "dev"
+          + "Name"   = "tfaws-ex3-dev-images"
+        }
+      + tags_all                    = {
+          + "Course" = "tfaws"
+          + "Env"    = "dev"
+          + "Name"   = "tfaws-ex3-dev-images"
+        }
+      + website_domain              = (known after apply)
+      + website_endpoint            = (known after apply)
+
+      + cors_rule (known after apply)
+
+      + grant (known after apply)
+
+      + lifecycle_rule (known after apply)
+
+      + logging (known after apply)
+
+      + object_lock_configuration (known after apply)
+
+      + replication_configuration (known after apply)
+
+      + server_side_encryption_configuration (known after apply)
+
+      + versioning (known after apply)
+
+      + website (known after apply)
+    }
+
+  # aws_s3_bucket.this["logs"] will be created
+  + resource "aws_s3_bucket" "this" {
+      + acceleration_status         = (known after apply)
+      + acl                         = (known after apply)
+      + arn                         = (known after apply)
+      + bucket                      = (known after apply)
+      + bucket_domain_name          = (known after apply)
+      + bucket_namespace            = (known after apply)
+      + bucket_prefix               = "tfaws-ex3-dev-logs-"
+      + bucket_region               = (known after apply)
+      + bucket_regional_domain_name = (known after apply)
+      + force_destroy               = false
+      + hosted_zone_id              = (known after apply)
+      + id                          = (known after apply)
+      + object_lock_enabled         = (known after apply)
+      + policy                      = (known after apply)
+      + region                      = "ap-northeast-1"
+      + request_payer               = (known after apply)
+      + tags                        = {
+          + "Course" = "tfaws"
+          + "Env"    = "dev"
+          + "Name"   = "tfaws-ex3-dev-logs"
+        }
+      + tags_all                    = {
+          + "Course" = "tfaws"
+          + "Env"    = "dev"
+          + "Name"   = "tfaws-ex3-dev-logs"
+        }
+      + website_domain              = (known after apply)
+      + website_endpoint            = (known after apply)
+
+      + cors_rule (known after apply)
+
+      + grant (known after apply)
+
+      + lifecycle_rule (known after apply)
+
+      + logging (known after apply)
+
+      + object_lock_configuration (known after apply)
+
+      + replication_configuration (known after apply)
+
+      + server_side_encryption_configuration (known after apply)
+
+      + versioning (known after apply)
+
+      + website (known after apply)
+    }
+
+  # aws_s3_bucket_public_access_block.backups will be destroyed
+  # (because aws_s3_bucket_public_access_block.backups is not in configuration)
+  - resource "aws_s3_bucket_public_access_block" "backups" {
+      - block_public_acls       = true -&gt; null
+      - block_public_policy     = true -&gt; null
+      - bucket                  = "tfaws-ex3-dev-backups-ce601b9bea7c2b147f6c284ddc" -&gt; null
+      - id                      = "tfaws-ex3-dev-backups-ce601b9bea7c2b147f6c284ddc" -&gt; null
+      - ignore_public_acls      = true -&gt; null
+      - region                  = "ap-northeast-1" -&gt; null
+      - restrict_public_buckets = true -&gt; null
+    }
+
+  # aws_s3_bucket_public_access_block.images will be destroyed
+  # (because aws_s3_bucket_public_access_block.images is not in configuration)
+  - resource "aws_s3_bucket_public_access_block" "images" {
+      - block_public_acls       = true -&gt; null
+      - block_public_policy     = true -&gt; null
+      - bucket                  = "tfaws-ex3-dev-images-94e2cfa3c4f8924d26973a57ff" -&gt; null
+      - id                      = "tfaws-ex3-dev-images-94e2cfa3c4f8924d26973a57ff" -&gt; null
+      - ignore_public_acls      = true -&gt; null
+      - region                  = "ap-northeast-1" -&gt; null
+      - restrict_public_buckets = true -&gt; null
+    }
+
+  # aws_s3_bucket_public_access_block.logs will be destroyed
+  # (because aws_s3_bucket_public_access_block.logs is not in configuration)
+  - resource "aws_s3_bucket_public_access_block" "logs" {
+      - block_public_acls       = true -&gt; null
+      - block_public_policy     = true -&gt; null
+      - bucket                  = "tfaws-ex3-dev-logs-49085515ffd5c4d89cd6e3c0c9" -&gt; null
+      - id                      = "tfaws-ex3-dev-logs-49085515ffd5c4d89cd6e3c0c9" -&gt; null
+      - ignore_public_acls      = true -&gt; null
+      - region                  = "ap-northeast-1" -&gt; null
+      - restrict_public_buckets = true -&gt; null
+    }
+
+  # aws_s3_bucket_public_access_block.this["backups"] will be created
+  + resource "aws_s3_bucket_public_access_block" "this" {
+      + block_public_acls       = true
+      + block_public_policy     = true
+      + bucket                  = (known after apply)
+      + id                      = (known after apply)
+      + ignore_public_acls      = true
+      + region                  = "ap-northeast-1"
+      + restrict_public_buckets = true
+    }
+
+  # aws_s3_bucket_public_access_block.this["images"] will be created
+  + resource "aws_s3_bucket_public_access_block" "this" {
+      + block_public_acls       = true
+      + block_public_policy     = true
+      + bucket                  = (known after apply)
+      + id                      = (known after apply)
+      + ignore_public_acls      = true
+      + region                  = "ap-northeast-1"
+      + restrict_public_buckets = true
+    }
+
+  # aws_s3_bucket_public_access_block.this["logs"] will be created
+  + resource "aws_s3_bucket_public_access_block" "this" {
+      + block_public_acls       = true
+      + block_public_policy     = true
+      + bucket                  = (known after apply)
+      + id                      = (known after apply)
+      + ignore_public_acls      = true
+      + region                  = "ap-northeast-1"
+      + restrict_public_buckets = true
+    }
+
+Plan: 6 to add, 0 to change, 6 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.</code></pre></div></div></details><div class="explain"><span class="explain-label">解説</span><p>集計行は <b>6 to add, 0 to change, 6 to destroy</b> です。<code>aws_s3_bucket.logs will be destroyed</code>（理由は <code>because aws_s3_bucket.logs is not in configuration</code>＝コードに無いため）と <code>aws_s3_bucket.this["logs"] will be created</code> が並んでいて、<b>同じバケットを消して作り直す</b>予告になっています。バケットに中身が入っていれば destroy はエラーで止まり、入っていなければ、名前の後ろの文字が違う新しいバケットに置き換わります。ここで apply しないことが、この演習でいちばん大切な判断です。</p></div></section><section><h2 class="section-title">moved を置いた後の plan</h2><div class="code-block out"><div class="code-head"><span class="label">terraform plan（moved.tf を置いた後）</span></div><pre><code>Terraform will perform the following actions:
+
+  # aws_s3_bucket.backups has moved to aws_s3_bucket.this["backups"]
+    resource "aws_s3_bucket" "this" {
+        id                          = "tfaws-ex3-dev-backups-ce601b9bea7c2b147f6c284ddc"
+        tags                        = {
+            "Course" = "tfaws"
+            "Env"    = "dev"
+            "Name"   = "tfaws-ex3-dev-backups"
+        }
+        # (15 unchanged attributes hidden)
+
+        # (3 unchanged blocks hidden)
+    }
+
+  # aws_s3_bucket.images has moved to aws_s3_bucket.this["images"]
+    resource "aws_s3_bucket" "this" {
+        id                          = "tfaws-ex3-dev-images-94e2cfa3c4f8924d26973a57ff"
+        tags                        = {
+            "Course" = "tfaws"
+            "Env"    = "dev"
+            "Name"   = "tfaws-ex3-dev-images"
+        }
+        # (15 unchanged attributes hidden)
+
+        # (3 unchanged blocks hidden)
+    }
+
+  # aws_s3_bucket.logs has moved to aws_s3_bucket.this["logs"]
+    resource "aws_s3_bucket" "this" {
+        id                          = "tfaws-ex3-dev-logs-49085515ffd5c4d89cd6e3c0c9"
+        tags                        = {
+            "Course" = "tfaws"
+            "Env"    = "dev"
+            "Name"   = "tfaws-ex3-dev-logs"
+        }
+        # (15 unchanged attributes hidden)
+
+        # (3 unchanged blocks hidden)
+    }
+
+  # aws_s3_bucket_public_access_block.backups has moved to aws_s3_bucket_public_access_block.this["backups"]
+    resource "aws_s3_bucket_public_access_block" "this" {
+        id                      = "tfaws-ex3-dev-backups-ce601b9bea7c2b147f6c284ddc"
+        # (6 unchanged attributes hidden)
+    }
+
+  # aws_s3_bucket_public_access_block.images has moved to aws_s3_bucket_public_access_block.this["images"]
+    resource "aws_s3_bucket_public_access_block" "this" {
+        id                      = "tfaws-ex3-dev-images-94e2cfa3c4f8924d26973a57ff"
+        # (6 unchanged attributes hidden)
+    }
+
+  # aws_s3_bucket_public_access_block.logs has moved to aws_s3_bucket_public_access_block.this["logs"]
+    resource "aws_s3_bucket_public_access_block" "this" {
+        id                      = "tfaws-ex3-dev-logs-49085515ffd5c4d89cd6e3c0c9"
+        # (6 unchanged attributes hidden)
+    }
+
+Plan: 0 to add, 0 to change, 0 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.</code></pre></div><div class="explain"><span class="explain-label">解説</span><p>それぞれに <code>has moved to</code> と表示され、集計行は <b>0 to add, 0 to change, 0 to destroy</b> になります。実物には何も起きず、state の中の名前だけが付け替えられます。apply した後にもう一度 plan すると、「No changes.」になります。</p></div><details class="fold"><summary><span>apply と、その後の plan</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><div class="code-block out"><div class="code-head"><span class="label">terraform apply</span></div><pre><code>Terraform will perform the following actions:
+
+  # aws_s3_bucket.backups has moved to aws_s3_bucket.this["backups"]
+    resource "aws_s3_bucket" "this" {
+        id                          = "tfaws-ex3-dev-backups-ce601b9bea7c2b147f6c284ddc"
+        tags                        = {
+            "Course" = "tfaws"
+            "Env"    = "dev"
+            "Name"   = "tfaws-ex3-dev-backups"
+        }
+        # (15 unchanged attributes hidden)
+
+        # (3 unchanged blocks hidden)
+    }
+
+  # aws_s3_bucket.images has moved to aws_s3_bucket.this["images"]
+    resource "aws_s3_bucket" "this" {
+        id                          = "tfaws-ex3-dev-images-94e2cfa3c4f8924d26973a57ff"
+        tags                        = {
+            "Course" = "tfaws"
+            "Env"    = "dev"
+            "Name"   = "tfaws-ex3-dev-images"
+        }
+        # (15 unchanged attributes hidden)
+
+        # (3 unchanged blocks hidden)
+    }
+
+  # aws_s3_bucket.logs has moved to aws_s3_bucket.this["logs"]
+    resource "aws_s3_bucket" "this" {
+        id                          = "tfaws-ex3-dev-logs-49085515ffd5c4d89cd6e3c0c9"
+        tags                        = {
+            "Course" = "tfaws"
+            "Env"    = "dev"
+            "Name"   = "tfaws-ex3-dev-logs"
+        }
+        # (15 unchanged attributes hidden)
+
+        # (3 unchanged blocks hidden)
+    }
+
+  # aws_s3_bucket_public_access_block.backups has moved to aws_s3_bucket_public_access_block.this["backups"]
+    resource "aws_s3_bucket_public_access_block" "this" {
+        id                      = "tfaws-ex3-dev-backups-ce601b9bea7c2b147f6c284ddc"
+        # (6 unchanged attributes hidden)
+    }
+
+  # aws_s3_bucket_public_access_block.images has moved to aws_s3_bucket_public_access_block.this["images"]
+    resource "aws_s3_bucket_public_access_block" "this" {
+        id                      = "tfaws-ex3-dev-images-94e2cfa3c4f8924d26973a57ff"
+        # (6 unchanged attributes hidden)
+    }
+
+  # aws_s3_bucket_public_access_block.logs has moved to aws_s3_bucket_public_access_block.this["logs"]
+    resource "aws_s3_bucket_public_access_block" "this" {
+        id                      = "tfaws-ex3-dev-logs-49085515ffd5c4d89cd6e3c0c9"
+        # (6 unchanged attributes hidden)
+    }
+
+Plan: 0 to add, 0 to change, 0 to destroy.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.</code></pre></div><div class="code-block out"><div class="code-head"><span class="label">terraform plan（apply の後）</span></div><pre><code>No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.</code></pre></div><div class="code-block out"><div class="code-head"><span class="label">terraform state list</span></div><pre><code>aws_s3_bucket.this["backups"]
+aws_s3_bucket.this["images"]
+aws_s3_bucket.this["logs"]
+aws_s3_bucket_public_access_block.this["backups"]
+aws_s3_bucket_public_access_block.this["images"]
+aws_s3_bucket_public_access_block.this["logs"]</code></pre></div></div></details><div class="callout "><div class="c-head">moved はいつ消す？</div><p>moved ブロックは、apply が終わった後も残しておいて構いません（ほかの人の環境や、別の環境の state にも同じ付け替えが必要なため）。全員の state が付け替わったことを確かめてから消すのが安全です（講義「state の操作」）。</p></div></section><section><h2 class="section-title">validation で弾かれることの確認</h2><div class="code-block out"><div class="code-head"><span class="label">terraform plan -var="env=prod"</span></div><pre><code>Planning failed. Terraform encountered an error while generating this plan.
+
+Error: Invalid value for variable
+
+  on variables.tf line 1:
+   1: variable "env" {
+    ├────────────────
+    │ var.env is "prod"
+
+env は dev か stg にしてください。
+
+This was checked by the validation rule at variables.tf:5,3-13.</code></pre></div><div class="explain"><span class="explain-label">解説</span><p>validation は、plan の<b>最初</b>（AWS に問い合わせる前）に値を確かめます。<code>prod</code> のような想定外の値は、AWS に何かを問い合わせる前に止まります。エラーの文は <code>error_message</code> に書いたものなので、<b>何を直せばよいかが分かる文</b>にしておきます。</p></div></section><section><h2 class="section-title">AI への指示の例</h2><div class="prompt"><div class="p-head"><span>💬 コピーして AI に渡す文章（どの AI コーディングツールにも貼れます）</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>次の Terraform のコードを、以下の条件で書き直してください。
+・Terraform 1.17 と AWS プロバイダー 6 系で書く
+・環境の名前を変数 env にする。dev か stg だけを受け付ける validation を付け、値は terraform.tfvars に書く
+・名前の頭 "tfaws-ex3-${var.env}" と共通のタグ（Course = "tfaws"・Env = var.env）を locals にまとめる
+・3つのバケット（logs・images・backups）とパブリックアクセスのブロックを、for_each でそれぞれ1つのブロックにする
+・bucket_prefix（"tfaws-ex3-dev-logs-" など）とタグの中身は、今とまったく同じ値になるようにする
+・今あるバケットを作り直さないように、古いアドレスから新しいアドレスへの moved ブロックを moved.tf に書く
+・ファイルは variables.tf・terraform.tfvars・main.tf・moved.tf に分ける
+（ここに今の main.tf を貼る）</code></pre></div></section><section><h2 class="section-title">よくある質問</h2><details class="faq"><summary>AI が count で書いてきました。だめですか？</summary><p>count でも作れますが、番号（<code>[0]</code>・<code>[1]</code>）で区別するため、途中の用途（例 images）を一覧から外すと、後ろの番号がずれて置き換えが連鎖します（講義「繰り返しと環境の分け方」）。名前の付いた複数のものには <code>for_each</code> を使います。</p></details><details class="faq"><summary>moved ブロックの代わりに <code>terraform state mv</code> を使ってもよいですか？</summary><p>同じことができますが、コマンドは記録に残らず、ほかの人の環境では同じ操作を繰り返す必要があります。moved ブロックはコードに残り、plan で結果を確かめてから apply できるので、今はこちらを勧めます（講義「state の操作」）。</p></details><details class="faq"><summary>plan に <code>tags_all</code> などの変更（~）が出ます。</summary><p>タグの中身が1文字でも違うと、変更として出ます。Name の組み立て方（<code>"${local.prefix}-${each.key}"</code>）や、大文字・小文字を今のコードと比べてください。</p></details></section><section><h2 class="section-title">後片付けの確認</h2><div class="code-block out"><div class="code-head"><span class="label">terraform destroy（最後の部分）</span></div><pre><code>Plan: 0 to add, 0 to change, 6 to destroy.
+aws_s3_bucket_public_access_block.this["images"]: Destroying... [id=tfaws-ex3-dev-images-94e2cfa3c4f8924d26973a57ff]
+aws_s3_bucket_public_access_block.this["backups"]: Destroying... [id=tfaws-ex3-dev-backups-ce601b9bea7c2b147f6c284ddc]
+aws_s3_bucket_public_access_block.this["logs"]: Destroying... [id=tfaws-ex3-dev-logs-49085515ffd5c4d89cd6e3c0c9]
+aws_s3_bucket_public_access_block.this["backups"]: Destruction complete after 1s
+aws_s3_bucket_public_access_block.this["logs"]: Destruction complete after 1s
+aws_s3_bucket_public_access_block.this["images"]: Destruction complete after 1s
+aws_s3_bucket.this["images"]: Destroying... [id=tfaws-ex3-dev-images-94e2cfa3c4f8924d26973a57ff]
+aws_s3_bucket.this["backups"]: Destroying... [id=tfaws-ex3-dev-backups-ce601b9bea7c2b147f6c284ddc]
+aws_s3_bucket.this["logs"]: Destroying... [id=tfaws-ex3-dev-logs-49085515ffd5c4d89cd6e3c0c9]
+aws_s3_bucket.this["images"]: Destruction complete after 0s
+aws_s3_bucket.this["backups"]: Destruction complete after 0s
+aws_s3_bucket.this["logs"]: Destruction complete after 0s
+
+Destroy complete! Resources: 6 destroyed.</code></pre></div><ul class="checklist"><li>destroy が「Resources: 6 destroyed.」で終わった</li><li>S3 の一覧に <code>tfaws-ex3-</code> で始まるバケットが残っていない</li></ul></section><section><h2 class="section-title">自己チェックの振り返り</h2><ul class="checklist-review"><li>リファクタリングの合格の基準を「plan で何も起きないこと」と説明できますか</li><li>plan に destroy が出た理由（アドレスが変わった）を説明できますか</li><li>validation がいつ・何を確かめるかを説明できますか</li></ul></section></div>
+<script>
+function copyText(btn){
+  const box = btn.closest('.code-block, .prompt');
+  const code = box.querySelector('pre code');
+  const text = code.innerText.replace(/\n$/, '');
+  const done = () => { btn.textContent = 'コピーしました'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'コピー'; btn.classList.remove('copied'); }, 1800); };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done, () => fallback(text, done));
+  } else { fallback(text, done); }
+}
+function fallback(text, done){
+  const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+  document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } finally { document.body.removeChild(t); }
+}
+</script>
+</body>
+</html>

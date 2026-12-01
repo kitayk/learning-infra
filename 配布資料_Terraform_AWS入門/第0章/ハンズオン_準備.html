@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ハンズオン：CloudShell に Terraform を入れて準備しよう｜Terraform × AWS 入門 〜Infrastructure as Code を手を動かして身につける〜</title>
+<style>
+:root{--navy:#1F3864;--navy-light:#2E5395;--accent:#F4B400;--bg:#F5F7FA;--card:#FFFFFF;--border:#DDE3EC;--text:#26313F;--muted:#5B6B7C;--hint-bg:#FFF8E1;--hint-border:#F0C244;--given-bg:#EEF3FA;--code-bg:#1E2530;--code-text:#E8ECF1;--code-border:#333B47;--danger:#B3261E;--danger-bg:#FDECEA;--ok:#1E7F4C;--ok-bg:#E8F5EE;--teal:#1E7F8C;--teal-bg:#EAF6F7}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Meiryo","メイリオ","Hiragino Kaku Gothic ProN","Yu Gothic",Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.8;font-size:16px}
+header.hero{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-light) 100%);color:#fff;padding:36px 24px 34px}
+header.hero .inner{max-width:960px;margin:0 auto}
+header.hero .eyebrow{font-size:13px;letter-spacing:.08em;opacity:.85;margin-bottom:6px}
+header.hero h1{margin:0 0 12px;font-size:27px;line-height:1.4}
+header.hero p{margin:0 0 14px;opacity:.92;font-size:14.5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:3px 12px;font-size:12.5px}
+.asof-badge{background:var(--accent);color:#3A2A00;border-radius:14px;padding:3px 12px;font-size:12.5px;font-weight:700}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px 90px}
+.goal-box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px 24px;margin-top:-18px;box-shadow:0 4px 14px rgba(31,56,100,.08)}
+.goal-box h2{font-size:15px;color:var(--navy);margin:0 0 8px}
+.goal-box ul{margin:0;padding-left:20px}
+.warn{background:var(--danger-bg);border:1.5px solid #E6A7A2;border-radius:10px;padding:16px 22px;margin-top:18px}
+.warn h2{margin:0 0 6px;font-size:15px;color:var(--danger)}
+.warn ul{margin:0;padding-left:20px;font-size:14.5px}
+.overview{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px 24px;margin-top:22px}
+.overview h2{font-size:18px;color:var(--navy);margin:0 0 8px}
+.overview p{margin:.5em 0;font-size:15px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:16px 0}
+.flow .node{flex:1 1 100px;background:var(--given-bg);border:1px solid #C9D9EF;border-radius:8px;padding:10px 8px;font-size:13.5px;text-align:center}
+.flow .node b{display:block;color:var(--navy);margin-bottom:2px}
+.flow .arrow{align-self:center;color:var(--navy-light);font-weight:700;font-size:20px}
+section{margin-top:48px}
+h2.section-title{font-size:20px;color:var(--navy);border-bottom:3px solid var(--navy);padding-bottom:8px;margin-bottom:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.step-badge{display:inline-block;background:var(--teal);color:#fff;font-size:12px;font-weight:700;padding:3px 11px;border-radius:12px;letter-spacing:.04em}
+h3.sub-title{font-size:16px;color:var(--navy-light);margin:30px 0 10px;padding-left:10px;border-left:5px solid var(--navy-light)}
+h4{font-size:15px;color:var(--navy);margin:18px 0 6px}
+p{margin:.55em 0}
+.intro{background:#F0F6FB;border:1px solid #C9D9EF;border-radius:10px;padding:16px 22px;margin-bottom:18px}
+.intro .intro-head{font-size:13px;font-weight:700;color:var(--navy-light);letter-spacing:.05em;margin:0 0 6px}
+.intro p{margin:.5em 0;font-size:15px}
+.intro dl{margin:10px 0 2px;display:grid;grid-template-columns:11em 1fr;gap:6px 12px;font-size:14.5px}
+.intro dt{font-weight:700;color:var(--navy)}
+.intro dd{margin:0}
+.recap{background:var(--ok-bg);border:1px solid #B5DCC6;border-radius:8px;padding:10px 16px;margin-top:18px;font-size:14.5px}
+.recap b{color:var(--ok)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 22px;margin:12px 0}
+.tag{display:inline-block;background:var(--navy);color:#fff;font-size:11px;padding:2px 10px;border-radius:12px;margin-right:6px;vertical-align:middle}
+.tag.new{background:var(--teal)}
+.tag.edit{background:#8A5A00}
+.tag.opt{background:#6B7280}
+.term{color:var(--navy);font-weight:700}
+table{border-collapse:collapse;width:100%;margin:10px 0 4px;font-size:14px}
+th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--navy);color:#fff;font-weight:600}
+tr:nth-child(even) td{background:#FAFBFD}
+.tbl{overflow-x:auto}
+.note{font-size:13px;color:var(--muted)}
+code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;background:#EEF1F5;border-radius:4px;padding:0 4px;font-size:.92em;overflow-wrap:anywhere}
+a{color:var(--navy-light)}
+/* コードブロック */
+.code-block{margin:12px 0 16px;border-radius:8px;overflow:hidden;border:1px solid var(--code-border);background:var(--code-bg)}
+.code-head{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#2A323F;color:#C9D2DE;padding:6px 12px;font-size:12.5px;font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace}
+.code-head .label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.code-head .kind{font-family:"Meiryo",sans-serif;font-size:11px;background:#475569;color:#fff;border-radius:10px;padding:1px 8px}
+.code-head .kind.new{background:var(--teal)}
+.code-head .kind.edit{background:#8A5A00}
+.copy-btn{background:#475569;color:#fff;border:none;padding:3px 12px;border-radius:4px;font-size:12px;cursor:pointer;white-space:nowrap;font-family:"Meiryo",sans-serif}
+.copy-btn:hover{background:var(--teal)}
+.copy-btn.copied{background:var(--ok)}
+.code-block pre{margin:0;padding:12px 16px;overflow-x:auto;color:var(--code-text);font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;font-size:13.5px;line-height:1.7}
+.code-block pre code{background:none;padding:0;color:inherit;font-size:inherit;word-break:normal;white-space:pre}
+.code-block.numbered pre code{counter-reset:ln}
+.code-block.numbered .l{counter-increment:ln}
+.code-block.numbered .l::before{content:counter(ln);display:inline-block;width:2.2em;margin-right:1em;text-align:right;color:#6B7686;user-select:none}
+.code-block .cm{color:#8FB58F}
+.code-block.cmd{background:#0F172A}
+.code-block.out{background:#F3F4F6;border-color:var(--border)}
+.code-block.out .code-head{background:#E2E8F0;color:#475569}
+.code-block.out pre{color:#1F2937}
+.code-block.secret{border:2px solid var(--danger)}
+.code-block.secret .code-head{background:#5B1B17;color:#FDECEA}
+/* AI への指示の例 */
+.prompt{border:1px solid #BFD8DC;border-left:6px solid var(--teal);background:var(--teal-bg);border-radius:0 8px 8px 0;margin:12px 0 16px}
+.prompt .p-head{display:flex;justify-content:space-between;align-items:center;padding:8px 14px 0;font-size:13px;font-weight:700;color:var(--teal)}
+.prompt pre{margin:0;padding:6px 16px 14px;white-space:pre-wrap;font-family:"Meiryo","Hiragino Kaku Gothic ProN",sans-serif;font-size:14.5px;line-height:1.75;color:var(--text)}
+.prompt pre code{background:none;padding:0;font-family:inherit;font-size:inherit;word-break:normal}
+/* 補足 */
+.callout{border-left:5px solid var(--teal);background:var(--teal-bg);padding:10px 16px;margin:12px 0;border-radius:0 8px 8px 0;font-size:14.5px}
+.callout.warn2{border-color:#D97706;background:#FFFBEB}
+.callout.danger{border-color:var(--danger);background:var(--danger-bg)}
+.callout.ok{border-color:var(--ok);background:var(--ok-bg)}
+.callout .c-head{font-weight:700;font-size:13px;margin-bottom:2px;color:var(--teal)}
+.callout.warn2 .c-head{color:#92400E}
+.callout.danger .c-head{color:var(--danger)}
+.callout.ok .c-head{color:var(--ok)}
+.callout p{margin:.2em 0}
+.callout ul{margin:.3em 0;padding-left:20px}
+.read-list{list-style:none;padding:0;margin:8px 0}
+.read-list li{position:relative;padding:8px 12px 8px 44px;border-bottom:1px dashed var(--border);font-size:15px}
+.read-list li .num{position:absolute;left:6px;top:9px;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:26px}
+.checklist{list-style:none;padding:0;margin:0}
+.checklist li{padding:9px 14px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;background:#fff;font-size:15px}
+.checklist li::before{content:"\2610 ";color:var(--navy-light);font-weight:700}
+details.fold{background:#fff;border:1px solid var(--border);border-radius:8px;margin:10px 0}
+details.fold>summary{cursor:pointer;list-style:none;padding:10px 16px;font-weight:700;color:var(--navy);display:flex;justify-content:space-between;align-items:center;gap:10px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .open-badge{flex-shrink:0;font-size:12px;font-weight:700;background:var(--given-bg);color:var(--navy-light);border:1px solid #C9D9EF;border-radius:12px;padding:1px 10px}
+details.fold[open]>summary .open-badge{background:var(--navy-light);color:#fff}
+details.fold>.fold-body{padding:0 16px 12px}
+details.faq{background:#fff;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;padding:2px 16px}
+details.faq summary{cursor:pointer;font-weight:700;color:var(--navy);padding:10px 0}
+details.faq p,details.faq ul{font-size:14.5px;margin:0 0 12px}
+.os{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.os>div{min-width:0}
+.os>div>.os-name{font-size:13px;font-weight:700;color:var(--navy);margin:6px 0 -6px}
+.tree{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;font-size:13.5px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px 16px;white-space:pre;overflow-x:auto;line-height:1.6}
+.tree .hl{color:var(--teal);font-weight:700}
+ol.src{font-size:13px;color:var(--muted);padding-left:22px}
+ol.src li{margin-bottom:4px;word-break:break-all}
+.toc{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 22px;margin-top:22px}
+.toc h2{font-size:15px;color:var(--navy);margin:0 0 6px}
+.toc ol{margin:0;padding-left:22px;font-size:14.5px}
+.steps{background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px 22px 8px 2.6em;margin:10px 0}
+.steps li{margin:6px 0;font-size:15px}
+figure.shot{margin:14px 0 18px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:8px}
+figure.shot img{display:block;width:100%;height:auto;border-radius:4px}
+figure.shot figcaption{font-size:13px;color:var(--muted);padding:6px 4px 0}
+footer{margin-top:50px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--border);padding-top:14px}
+@media (max-width:720px){.os{grid-template-columns:1fr}.intro dl{grid-template-columns:1fr}.flow .arrow{display:none}header.hero h1{font-size:22px}}
+@media print{.copy-btn{display:none}figure.shot{break-inside:avoid}details{display:block}body{background:#fff}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="inner">
+<div class="eyebrow">Terraform × AWS 入門 〜Infrastructure as Code を手を動かして身につける〜　第0章 はじめに　ハンズオン</div>
+<h1>CloudShell に Terraform を入れて準備しよう</h1>
+<p>このコースのすべてのハンズオンで使う環境（Terraform と作業フォルダ）を、ブラウザーの中の CloudShell に用意します。</p>
+<div class="chips"><span class="chip">所要時間: 約10分（動画1本 約7分）</span><span class="chip">費用: 0円（AWS のリソースは作らない）</span><span class="chip">対象: 初心者</span><span class="asof-badge">確認日: 2026-11-18</span></div>
+</div></header>
+<div class="wrap">
+<div class="goal-box"><h2>このハンズオンで身につくこと</h2><ul><li>東京リージョンで CloudShell を開ける</li><li>CloudShell に Terraform を入れ、<code>terraform version</code> でバージョンを確かめられる</li><li>このコースの作業フォルダ <code>~/tfaws</code> を用意できる</li></ul></div>
+<div class="warn"><h2>始める前に必ず読んでください</h2><ul><li>操作は <b>東京リージョン（ap-northeast-1）</b> で行います。コンソールの右上が「アジアパシフィック (東京)」であることを確かめてから CloudShell を開きます。</li><li><b>個人で学ぶ場合</b>: 自分の学習用のアカウントで、MFA 付きの作業用ユーザーでサインインして行います。作ったものは必ず最後に <code>destroy</code> し、コンソールの一覧で残っていないことを確かめます。</li><li><b>会社のアカウントで受講する場合</b>: 使ってよいアカウント（練習用のサンドボックスなど）と、請求がどこに行くかを、先に管理者に確かめてください。権限の都合でできない操作があるときは、その部分は動画を見るだけで大丈夫です。<b>本番のアカウントでは行わないでください。</b></li></ul></div>
+<div class="overview"><h2>このハンズオンの全体像</h2><p>このコースのすべてのハンズオンで使う環境を、ブラウザーの中の CloudShell に用意します。ここで貼り付けるコマンドの意味は、第1章の講義「CloudShell で作業する」「フォルダとファイルを扱う」で説明します。今は、資料のとおりに貼り付けて、結果を確かめるだけで大丈夫です。</p><div class="flow"><div class="node"><b>STEP 1</b>東京リージョンで<br>CloudShell を開く</div><div class="arrow">→</div><div class="node"><b>STEP 2</b>Terraform を入れて<br>バージョンを確かめる</div><div class="arrow">→</div><div class="node"><b>STEP 3</b>部品の置き場所を<br>決める</div><div class="arrow">→</div><div class="node"><b>STEP 4</b>作業フォルダを<br>作る</div></div><div class="callout "><div class="c-head">この資料の使い方</div><p>動画で操作を見てから、同じ操作を自分の CloudShell で行います。<b>コマンドとコードはこの資料からコピー</b>してかまいません（右上の「コピー」）。完成時点のコードは、配布資料の章のフォルダにもあります。</p><p>操作はすべてブラウザーの中の CloudShell で行います。自分のパソコンにツールを入れる必要はありません。</p></div><div class="callout "><div class="c-head">ターミナルへの貼り付け方</div><p>CloudShell のターミナルに貼り付けるときは、画面を右クリック →「貼り付け」か、<code>Ctrl</code>＋<code>V</code>（Mac は <code>⌘</code>＋<code>V</code>）。<b>複数の行</b>を貼り付けると、安全に貼り付けるための確認が出ます。中身を見て「貼り付け」を押します。最後の行は、<code>Enter</code> を押すまで実行されません。</p></div></div>
+<nav class="toc"><h2>目次</h2><ol><li><a href="#step1">STEP 1　リージョンを確かめて、CloudShell を開く</a></li><li><a href="#step2">STEP 2　Terraform を入れる</a></li><li><a href="#step3">STEP 3　Terraform が取ってくる部品の置き場所を決める</a></li><li><a href="#step4">STEP 4　このコースの作業フォルダを作る</a></li><li><a href="#faq">つまずきやすい点</a></li></ol></nav>
+<div class="callout "><div class="c-head">始める前の状態</div><p>配布資料の index の第0章「始める前の準備 ─ 作業用ユーザー・MFA・予算アラート」を済ませ、<b>作業用の IAM ユーザー</b>でコンソールにサインインした状態から始めます。</p></div><section id="step1"><h2 class="section-title"><span class="step-badge">STEP 1</span>リージョンを確かめて、CloudShell を開く</h2><div class="callout "><div class="c-head">ここでやること</div><p>このコースの操作は、すべて<b>東京リージョン（ap-northeast-1）</b>で行います。CloudShell はリージョンごとに別の環境なので、先にリージョンを確かめます。</p></div><ol><li>コンソールの右上のリージョンの表示が「アジアパシフィック (東京)」になっていることを確かめます。違うときは、押して「アジアパシフィック (東京) ap-northeast-1」を選びます。</li><li>コンソールの上の検索欄に <code>CloudShell</code> と入れ、出てきた CloudShell を開きます（右上の、四角に <code>&gt;_</code> の形のアイコンからも開けます）。</li><li>初めて開くときは、ようこその画面が出ることがあります。閉じてかまいません。準備ができると、下に <code>$</code> で終わる行（プロンプト）が出ます。</li></ol><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li>右上が「アジアパシフィック (東京)」であること</li><li>CloudShell の上のタブに <code>ap-northeast-1</code> と出ていること</li></ul></div><div class="recap"><b>この節でできたこと</b>: 東京リージョンで CloudShell を開きました。</div></section><section id="step2"><h2 class="section-title"><span class="step-badge">STEP 2</span>Terraform を入れる</h2><div class="callout "><div class="c-head">ここでやること</div><p>Terraform の本体（1つのファイル）を、HashiCorp の配布場所からダウンロードして、ホームの中の <code>bin</code> というフォルダに置きます。</p></div><p>次の4行をまとめてコピーして、CloudShell に貼り付け、<code>Enter</code> を押します（複数の行を貼り付けると、確認が出ます。「貼り付け」を押します）。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>mkdir -p ~/bin
+curl -sSLo /tmp/terraform.zip https://releases.hashicorp.com/terraform/1.17.2/terraform_1.17.2_linux_amd64.zip
+unzip -o -q /tmp/terraform.zip -d ~/bin terraform
+rm /tmp/terraform.zip</code></pre></div><p>何も表示されずにプロンプトに戻れば、入りました。次に、入ったかを確かめます。</p><div class="callout warn2"><div class="c-head">予想してみよう</div><p><b>terraform version を打つと、何が表示されるでしょうか</b></p><p class="note">動画では、ここで考える間を取ります。答えは、実行した結果で確かめます。</p></div><details class="fold"><summary><span>答え合わせ（実行した後に開く）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><p><code>Terraform v1.17.2</code> と、動いている環境（<code>on linux_amd64</code>）が表示されます。</p></div></details><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform version</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;Terraform v1.17.2&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>Terraform v1.17.2
+on linux_amd64</code></pre></div><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li><code>Terraform v1.17.2</code> の行</li></ul></div><div class="recap"><b>この節でできたこと</b>: Terraform を入れて、バージョンが表示されることを確かめました。</div></section><section id="step3"><h2 class="section-title"><span class="step-badge">STEP 3</span>Terraform が取ってくる部品の置き場所を決める</h2><div class="callout "><div class="c-head">ここでやること</div><p>Terraform は、AWS を操作するときに大きな部品をダウンロードして使います。CloudShell のホームは容量が小さいので、部品は、容量の大きい一時的な場所（<code>/tmp</code>）に置くように設定します。この設定は、CloudShell を開くたびに読み込まれるファイル（<code>~/.bashrc</code>）に書き足します。</p></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>echo 'export TF_PLUGIN_CACHE_DIR=/tmp/tf-plugin-cache' &gt;&gt; ~/.bashrc
+echo 'mkdir -p $TF_PLUGIN_CACHE_DIR' &gt;&gt; ~/.bashrc
+source ~/.bashrc</code></pre></div><p>設定されたかを確かめます。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>echo $TF_PLUGIN_CACHE_DIR</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;/tmp/tf-plugin-cache&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>/tmp/tf-plugin-cache</code></pre></div><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li><code>/tmp/tf-plugin-cache</code> と表示されること（何も表示されなければ、上の3行をもう一度貼り付けます）</li></ul></div><div class="recap"><b>この節でできたこと</b>: Terraform が取ってくる部品を、<code>/tmp</code> に置く設定をしました。CloudShell を開き直しても、この設定は残ります。</div></section><section id="step4"><h2 class="section-title"><span class="step-badge">STEP 4</span>このコースの作業フォルダを作る</h2><div class="callout "><div class="c-head">ここでやること</div><p>このコースのコードは、ホームの中の <code>tfaws</code> というフォルダに、章ごとのフォルダを作って置きます。まず、その <code>tfaws</code> を作ります。</p></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>mkdir -p ~/tfaws
+ls ~</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;bin&quot;, &quot;tfaws&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>bin  tfaws</code></pre></div><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li>ホームに <code>bin</code>（Terraform を置いた所）と <code>tfaws</code>（作業フォルダ）があること</li></ul></div><div class="recap"><b>この節でできたこと</b>: このコースの作業フォルダ <code>~/tfaws</code> を作りました。準備はこれで終わりです。</div></section><div class="callout ok"><div class="c-head">このハンズオンでできたこと</div><ul class="checklist"><li>東京リージョンで CloudShell を開ける</li><li><code>terraform version</code> で Terraform のバージョンが表示される</li><li><code>echo $TF_PLUGIN_CACHE_DIR</code> で <code>/tmp/tf-plugin-cache</code> と表示される</li><li>ホームに作業フォルダ <code>tfaws</code> がある</li></ul></div><div class="callout warn2"><div class="c-head">費用と後片付け</div><p>このハンズオンでは、AWS のリソースを何も作らないので、費用はかかりません（CloudShell は無料で使えます）。ホームのファイルは、CloudShell を長い間使わないと消されることがあります。消えたときは、このハンズオンをもう一度行えば元に戻ります。</p></div>
+<section id="faq"><h2 class="section-title">つまずきやすい点</h2><details class="faq"><summary><code>terraform version</code> で <code>command not found</code> と出る</summary><p>STEP 2 の4行が最後まで実行されていない可能性があります。<code>ls ~/bin</code> を打ち、<code>terraform</code> があるかを確かめます。無ければ、STEP 2 の4行をもう一度貼り付けます。<code>ls ~/bin</code> で <code>terraform</code> があるのに見つからないときは、CloudShell を開き直します（「アクション」→「再起動」）。</p></details><details class="faq"><summary><code>curl</code> の行でエラーが出る</summary><p>4行のうち、途中の改行が抜けたり、行の一部だけが貼り付いたりしていないかを確かめます。資料の右上の「コピー」で、4行をまとめてコピーし直してください。</p></details><details class="faq"><summary>STEP 3 の3行を2回貼り付けてしまった</summary><p>問題ありません。<code>~/.bashrc</code> に同じ行が2つずつ並びますが、動きは変わりません。</p></details><details class="faq"><summary>別のリージョンで CloudShell を開いてしまった</summary><p>CloudShell のホームはリージョンごとに別です。右上で東京に切り替えてから CloudShell を開き直し、STEP 2 からやり直します。</p></details></section>
+<h3 class="sub-title">確認に使った公式情報（2026-11-18 確認）</h3>
+<ol class="src"><li>Terraform: Install Terraform: <a href="https://developer.hashicorp.com/terraform/install" target="_blank" rel="noopener">https://developer.hashicorp.com/terraform/install</a></li><li>Terraform: Provider plugin cache（CLI configuration）: <a href="https://developer.hashicorp.com/terraform/cli/config/config-file#provider-plugin-cache" target="_blank" rel="noopener">https://developer.hashicorp.com/terraform/cli/config/config-file#provider-plugin-cache</a></li><li>AWS: AWS CloudShell: <a href="https://docs.aws.amazon.com/cloudshell/latest/userguide/welcome.html" target="_blank" rel="noopener">https://docs.aws.amazon.com/cloudshell/latest/userguide/welcome.html</a></li></ol>
+<footer>ハンズオン：「CloudShell に Terraform を入れて準備しよう」 / 確認日: 2026-11-18 / 撮影・確認の環境: AWS CloudShell（東京リージョン）・Terraform 1.17 系（確認は 1.17.2）・AWS プロバイダー 6 系（確認は 6.73.0）。完成時点のコードは、配布資料の章のフォルダにあります（このハンズオンの動画と同じ中身）。バケットの名前の後ろの文字・時刻・ID は、人ごと・実行ごとに違います。コンソールの画面・コマンドの表示・料金は、更新で変わることがあります。最新の情報は AWS と HashiCorp の公式ドキュメントでご確認ください。バージョンと料金の最新情報は、配布資料の index の第0章「バージョンと料金の最新情報」にあります。</footer>
+</div>
+<script>
+function copyText(btn){
+  const box = btn.closest('.code-block, .prompt');
+  const code = box.querySelector('pre code');
+  const text = code.innerText.replace(/\n$/, '');
+  const done = () => { btn.textContent = 'コピーしました'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'コピー'; btn.classList.remove('copied'); }, 1800); };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done, () => fallback(text, done));
+  } else { fallback(text, done); }
+}
+function fallback(text, done){
+  const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+  document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } finally { document.body.removeChild(t); }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ハンズオン：HCL を読む｜Terraform × AWS 入門 〜Infrastructure as Code を手を動かして身につける〜</title>
+<style>
+:root{--navy:#1F3864;--navy-light:#2E5395;--accent:#F4B400;--bg:#F5F7FA;--card:#FFFFFF;--border:#DDE3EC;--text:#26313F;--muted:#5B6B7C;--hint-bg:#FFF8E1;--hint-border:#F0C244;--given-bg:#EEF3FA;--code-bg:#1E2530;--code-text:#E8ECF1;--code-border:#333B47;--danger:#B3261E;--danger-bg:#FDECEA;--ok:#1E7F4C;--ok-bg:#E8F5EE;--teal:#1E7F8C;--teal-bg:#EAF6F7}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Meiryo","メイリオ","Hiragino Kaku Gothic ProN","Yu Gothic",Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.8;font-size:16px}
+header.hero{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-light) 100%);color:#fff;padding:36px 24px 34px}
+header.hero .inner{max-width:960px;margin:0 auto}
+header.hero .eyebrow{font-size:13px;letter-spacing:.08em;opacity:.85;margin-bottom:6px}
+header.hero h1{margin:0 0 12px;font-size:27px;line-height:1.4}
+header.hero p{margin:0 0 14px;opacity:.92;font-size:14.5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:3px 12px;font-size:12.5px}
+.asof-badge{background:var(--accent);color:#3A2A00;border-radius:14px;padding:3px 12px;font-size:12.5px;font-weight:700}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px 90px}
+.goal-box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px 24px;margin-top:-18px;box-shadow:0 4px 14px rgba(31,56,100,.08)}
+.goal-box h2{font-size:15px;color:var(--navy);margin:0 0 8px}
+.goal-box ul{margin:0;padding-left:20px}
+.warn{background:var(--danger-bg);border:1.5px solid #E6A7A2;border-radius:10px;padding:16px 22px;margin-top:18px}
+.warn h2{margin:0 0 6px;font-size:15px;color:var(--danger)}
+.warn ul{margin:0;padding-left:20px;font-size:14.5px}
+.overview{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px 24px;margin-top:22px}
+.overview h2{font-size:18px;color:var(--navy);margin:0 0 8px}
+.overview p{margin:.5em 0;font-size:15px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:16px 0}
+.flow .node{flex:1 1 100px;background:var(--given-bg);border:1px solid #C9D9EF;border-radius:8px;padding:10px 8px;font-size:13.5px;text-align:center}
+.flow .node b{display:block;color:var(--navy);margin-bottom:2px}
+.flow .arrow{align-self:center;color:var(--navy-light);font-weight:700;font-size:20px}
+section{margin-top:48px}
+h2.section-title{font-size:20px;color:var(--navy);border-bottom:3px solid var(--navy);padding-bottom:8px;margin-bottom:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.step-badge{display:inline-block;background:var(--teal);color:#fff;font-size:12px;font-weight:700;padding:3px 11px;border-radius:12px;letter-spacing:.04em}
+h3.sub-title{font-size:16px;color:var(--navy-light);margin:30px 0 10px;padding-left:10px;border-left:5px solid var(--navy-light)}
+h4{font-size:15px;color:var(--navy);margin:18px 0 6px}
+p{margin:.55em 0}
+.intro{background:#F0F6FB;border:1px solid #C9D9EF;border-radius:10px;padding:16px 22px;margin-bottom:18px}
+.intro .intro-head{font-size:13px;font-weight:700;color:var(--navy-light);letter-spacing:.05em;margin:0 0 6px}
+.intro p{margin:.5em 0;font-size:15px}
+.intro dl{margin:10px 0 2px;display:grid;grid-template-columns:11em 1fr;gap:6px 12px;font-size:14.5px}
+.intro dt{font-weight:700;color:var(--navy)}
+.intro dd{margin:0}
+.recap{background:var(--ok-bg);border:1px solid #B5DCC6;border-radius:8px;padding:10px 16px;margin-top:18px;font-size:14.5px}
+.recap b{color:var(--ok)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 22px;margin:12px 0}
+.tag{display:inline-block;background:var(--navy);color:#fff;font-size:11px;padding:2px 10px;border-radius:12px;margin-right:6px;vertical-align:middle}
+.tag.new{background:var(--teal)}
+.tag.edit{background:#8A5A00}
+.tag.opt{background:#6B7280}
+.term{color:var(--navy);font-weight:700}
+table{border-collapse:collapse;width:100%;margin:10px 0 4px;font-size:14px}
+th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--navy);color:#fff;font-weight:600}
+tr:nth-child(even) td{background:#FAFBFD}
+.tbl{overflow-x:auto}
+.note{font-size:13px;color:var(--muted)}
+code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;background:#EEF1F5;border-radius:4px;padding:0 4px;font-size:.92em;overflow-wrap:anywhere}
+a{color:var(--navy-light)}
+/* コードブロック */
+.code-block{margin:12px 0 16px;border-radius:8px;overflow:hidden;border:1px solid var(--code-border);background:var(--code-bg)}
+.code-head{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#2A323F;color:#C9D2DE;padding:6px 12px;font-size:12.5px;font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace}
+.code-head .label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.code-head .kind{font-family:"Meiryo",sans-serif;font-size:11px;background:#475569;color:#fff;border-radius:10px;padding:1px 8px}
+.code-head .kind.new{background:var(--teal)}
+.code-head .kind.edit{background:#8A5A00}
+.copy-btn{background:#475569;color:#fff;border:none;padding:3px 12px;border-radius:4px;font-size:12px;cursor:pointer;white-space:nowrap;font-family:"Meiryo",sans-serif}
+.copy-btn:hover{background:var(--teal)}
+.copy-btn.copied{background:var(--ok)}
+.code-block pre{margin:0;padding:12px 16px;overflow-x:auto;color:var(--code-text);font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;font-size:13.5px;line-height:1.7}
+.code-block pre code{background:none;padding:0;color:inherit;font-size:inherit;word-break:normal;white-space:pre}
+.code-block.numbered pre code{counter-reset:ln}
+.code-block.numbered .l{counter-increment:ln}
+.code-block.numbered .l::before{content:counter(ln);display:inline-block;width:2.2em;margin-right:1em;text-align:right;color:#6B7686;user-select:none}
+.code-block .cm{color:#8FB58F}
+.code-block.cmd{background:#0F172A}
+.code-block.out{background:#F3F4F6;border-color:var(--border)}
+.code-block.out .code-head{background:#E2E8F0;color:#475569}
+.code-block.out pre{color:#1F2937}
+.code-block.secret{border:2px solid var(--danger)}
+.code-block.secret .code-head{background:#5B1B17;color:#FDECEA}
+/* AI への指示の例 */
+.prompt{border:1px solid #BFD8DC;border-left:6px solid var(--teal);background:var(--teal-bg);border-radius:0 8px 8px 0;margin:12px 0 16px}
+.prompt .p-head{display:flex;justify-content:space-between;align-items:center;padding:8px 14px 0;font-size:13px;font-weight:700;color:var(--teal)}
+.prompt pre{margin:0;padding:6px 16px 14px;white-space:pre-wrap;font-family:"Meiryo","Hiragino Kaku Gothic ProN",sans-serif;font-size:14.5px;line-height:1.75;color:var(--text)}
+.prompt pre code{background:none;padding:0;font-family:inherit;font-size:inherit;word-break:normal}
+/* 補足 */
+.callout{border-left:5px solid var(--teal);background:var(--teal-bg);padding:10px 16px;margin:12px 0;border-radius:0 8px 8px 0;font-size:14.5px}
+.callout.warn2{border-color:#D97706;background:#FFFBEB}
+.callout.danger{border-color:var(--danger);background:var(--danger-bg)}
+.callout.ok{border-color:var(--ok);background:var(--ok-bg)}
+.callout .c-head{font-weight:700;font-size:13px;margin-bottom:2px;color:var(--teal)}
+.callout.warn2 .c-head{color:#92400E}
+.callout.danger .c-head{color:var(--danger)}
+.callout.ok .c-head{color:var(--ok)}
+.callout p{margin:.2em 0}
+.callout ul{margin:.3em 0;padding-left:20px}
+.read-list{list-style:none;padding:0;margin:8px 0}
+.read-list li{position:relative;padding:8px 12px 8px 44px;border-bottom:1px dashed var(--border);font-size:15px}
+.read-list li .num{position:absolute;left:6px;top:9px;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:26px}
+.checklist{list-style:none;padding:0;margin:0}
+.checklist li{padding:9px 14px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;background:#fff;font-size:15px}
+.checklist li::before{content:"\2610 ";color:var(--navy-light);font-weight:700}
+details.fold{background:#fff;border:1px solid var(--border);border-radius:8px;margin:10px 0}
+details.fold>summary{cursor:pointer;list-style:none;padding:10px 16px;font-weight:700;color:var(--navy);display:flex;justify-content:space-between;align-items:center;gap:10px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .open-badge{flex-shrink:0;font-size:12px;font-weight:700;background:var(--given-bg);color:var(--navy-light);border:1px solid #C9D9EF;border-radius:12px;padding:1px 10px}
+details.fold[open]>summary .open-badge{background:var(--navy-light);color:#fff}
+details.fold>.fold-body{padding:0 16px 12px}
+details.faq{background:#fff;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;padding:2px 16px}
+details.faq summary{cursor:pointer;font-weight:700;color:var(--navy);padding:10px 0}
+details.faq p,details.faq ul{font-size:14.5px;margin:0 0 12px}
+.os{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.os>div{min-width:0}
+.os>div>.os-name{font-size:13px;font-weight:700;color:var(--navy);margin:6px 0 -6px}
+.tree{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;font-size:13.5px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px 16px;white-space:pre;overflow-x:auto;line-height:1.6}
+.tree .hl{color:var(--teal);font-weight:700}
+ol.src{font-size:13px;color:var(--muted);padding-left:22px}
+ol.src li{margin-bottom:4px;word-break:break-all}
+.toc{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 22px;margin-top:22px}
+.toc h2{font-size:15px;color:var(--navy);margin:0 0 6px}
+.toc ol{margin:0;padding-left:22px;font-size:14.5px}
+.steps{background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px 22px 8px 2.6em;margin:10px 0}
+.steps li{margin:6px 0;font-size:15px}
+figure.shot{margin:14px 0 18px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:8px}
+figure.shot img{display:block;width:100%;height:auto;border-radius:4px}
+figure.shot figcaption{font-size:13px;color:var(--muted);padding:6px 4px 0}
+footer{margin-top:50px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--border);padding-top:14px}
+@media (max-width:720px){.os{grid-template-columns:1fr}.intro dl{grid-template-columns:1fr}.flow .arrow{display:none}header.hero h1{font-size:22px}}
+@media print{.copy-btn{display:none}figure.shot{break-inside:avoid}details{display:block}body{background:#fff}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="inner">
+<div class="eyebrow">Terraform × AWS 入門 〜Infrastructure as Code を手を動かして身につける〜　第2章 HCL を読む　ハンズオン</div>
+<h1>HCL を読む</h1>
+<p>バージョンを固定し、fmt と validate でコードを確かめる練習をしてから、AI に書かせた S3 の守りの設定を、決まった順番で確かめて作ります。</p>
+<div class="chips"><span class="chip">所要時間: 約40分（動画2本 約17分）</span><span class="chip">費用: ほぼ0円（S3 のバケット1つ。最後に消す）</span><span class="chip">対象: 初心者</span><span class="asof-badge">確認日: 2026-11-18</span></div>
+</div></header>
+<div class="wrap">
+<div class="goal-box"><h2>このハンズオンで身につくこと</h2><ul><li><code>terraform</code> のブロックでバージョンを固定し、ファイルを分けられる</li><li><code>fmt</code> で整え、<code>validate</code> のエラーと警告を読んで直せる</li><li>AI の答えを、読む → fmt と validate → plan の順で確かめてから作れる</li><li>S3 の3つの守りの設定を、コンソールで確かめられる</li></ul></div>
+<div class="warn"><h2>始める前に必ず読んでください</h2><ul><li>操作は <b>東京リージョン（ap-northeast-1）</b> で行います。コンソールの右上が「アジアパシフィック (東京)」であることを確かめてから CloudShell を開きます。</li><li><b>個人で学ぶ場合</b>: 自分の学習用のアカウントで、MFA 付きの作業用ユーザーでサインインして行います。作ったものは必ず最後に <code>destroy</code> し、コンソールの一覧で残っていないことを確かめます。</li><li><b>会社のアカウントで受講する場合</b>: 使ってよいアカウント（練習用のサンドボックスなど）と、請求がどこに行くかを、先に管理者に確かめてください。権限の都合でできない操作があるときは、その部分は動画を見るだけで大丈夫です。<b>本番のアカウントでは行わないでください。</b></li></ul></div>
+<div class="overview"><h2>このハンズオンの全体像</h2><p>前半は、バージョンを固定するファイルを足し、書き方を整える <code>fmt</code> と、文法と引数を確かめる <code>validate</code> を使います。わざと間違えたコードで、エラーの読み方を練習します。後半は、AI に S3 のバケットの守りの設定を書かせた答えの例を読み、<b>読む → fmt と validate → plan</b> の順で確かめてから作ります。</p><div class="flow"><div class="node"><b>STEP 1〜3</b>バージョンを固定し、<br>fmt と validate</div><div class="arrow">→</div><div class="node"><b>STEP 4</b>AI の答えの例を<br>読む</div><div class="arrow">→</div><div class="node"><b>STEP 5〜6</b>確かめてから作り、<br>コンソールで見て消す</div><div class="arrow">→</div><div class="node"><b>STEP 7</b>古い書き方を<br>見つける</div></div><p>動画は2本です。「バージョンを固定し、fmt と validate で確かめよう」が STEP 1〜3、「AI に S3 の設定を書かせ、確かめてから作ろう」が STEP 4〜7 です。2本の間に、講義「参照と依存関係」と「AI に Terraform を書かせるコツと確かめ方」があります。</p><div class="callout "><div class="c-head">この資料の使い方</div><p>動画で操作を見てから、同じ操作を自分の CloudShell で行います。<b>コマンドとコードはこの資料からコピー</b>してかまいません（右上の「コピー」）。完成時点のコードは、配布資料の章のフォルダにもあります。</p><p>操作はすべてブラウザーの中の CloudShell で行います。自分のパソコンにツールを入れる必要はありません。</p></div><div class="callout "><div class="c-head">edit のエディターの使い方</div><p>ファイルは、CloudShell の <code>edit</code> で開くエディターで書きます。</p><ol><li><code>edit ファイル名</code> を打つと、エディターが開きます（無いファイルなら空で開きます）。</li><li>中身を置き換えるときは、エディターの中をクリックしてから、<code>Ctrl</code>＋<code>A</code>（Mac は <code>⌘</code>＋<code>A</code>）で全部を選び、この資料からコピーしたコードを貼り付けます。</li><li>エディターの右上の保存のボタン（または <code>Ctrl</code>＋<code>S</code>、Mac は <code>⌘</code>＋<code>S</code>）で保存し、ファイル名のタブの <code>×</code> を押してエディターを閉じると、元のターミナルに戻ります。</li></ol><p>保存されたかは、ターミナルで <code>cat ファイル名</code> を打って中身を表示すると確かめられます。</p></div><div class="callout "><div class="c-head">ターミナルへの貼り付け方</div><p>CloudShell のターミナルに貼り付けるときは、画面を右クリック →「貼り付け」か、<code>Ctrl</code>＋<code>V</code>（Mac は <code>⌘</code>＋<code>V</code>）。<b>複数の行</b>を貼り付けると、安全に貼り付けるための確認が出ます。中身を見て「貼り付け」を押します。最後の行は、<code>Enter</code> を押すまで実行されません。</p></div></div>
+<nav class="toc"><h2>目次</h2><ol><li><a href="#step1">STEP 1　バージョンを固定したファイルを置く</a></li><li><a href="#step2">STEP 2　fmt で書き方を整える</a></li><li><a href="#step3">STEP 3　validate のエラーを読んで直す</a></li><li><a href="#step4">STEP 4　AI の答えの例を読む</a></li><li><a href="#step5">STEP 5　fmt・validate・plan で確かめてから作る</a></li><li><a href="#step6">STEP 6　コンソールで3つの守りを確かめて、消す</a></li><li><a href="#step7">STEP 7　古い書き方を見つける</a></li><li><a href="#faq">つまずきやすい点</a></li></ol></nav>
+<div class="callout "><div class="c-head">始める前の状態</div><p>このハンズオンは、<b>第0章の準備のハンズオンで Terraform を入れた CloudShell</b> から始めます（<code>~/bin</code> の Terraform と、<code>~/.bashrc</code> の設定）。どの章も作って消すので、前の章の AWS のリソースは要りません。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform version</code></pre></div><p><code>Terraform v1.17</code> で始まる行が出れば大丈夫です。<code>command not found</code> と出たら、第0章のハンズオン「CloudShell に Terraform を入れて準備しよう」をやり直します。</p></div><section id="step1"><h2 class="section-title"><span class="step-badge">STEP 1</span>バージョンを固定したファイルを置く</h2><div class="callout "><div class="c-head">ここでやること</div><p>新しい作業フォルダ <code>~/tfaws/hcl</code> に、Terraform とプロバイダーのバージョンを固定する <code>versions.tf</code> と、バケットのコードの <code>main.tf</code> を置きます。第1章では1つのファイルに書いた <code>provider</code> のブロックを、<code>versions.tf</code> のほうに移して分けます（Terraform は、フォルダの中の <code>.tf</code> のファイルをまとめて読みます）。</p></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>mkdir -p ~/tfaws/hcl
+cd ~/tfaws/hcl</code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit versions.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/hcl/versions.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">versions.tf<span class="kind new">新しく作る</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">terraform {</span>
+<span class="l">  required_version = "&gt;= 1.17.0"</span>
+<span class="l"></span>
+<span class="l">  required_providers {</span>
+<span class="l">    aws = {</span>
+<span class="l">      source  = "hashicorp/aws"</span>
+<span class="l">      version = "~&gt; 6.0"</span>
+<span class="l">    }</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">provider "aws" {</span>
+<span class="l">  region = "ap-northeast-1"</span>
+<span class="l">}</span></code></pre></div><ul class="read-list"><li><span class="num">1</span><b>required_version</b>　使ってよい Terraform のバージョンです。<code>&gt;=</code> は「これ以上」。</li><li><span class="num">2</span><b>version = "~> 6.0"</b>　使ってよいプロバイダーのバージョンです。<code>~&gt;</code> は、いちばん左の数字が同じ範囲の中で新しいものを使う、という意味です。</li></ul><p>次に、<code>main.tf</code> を作ります。字下げと <code>=</code> の位置を、<b>わざと崩した</b>コードです。そのまま貼り付けます。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/hcl/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf（わざと崩した字下げ）<span class="kind new">新しく作る</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">resource "aws_s3_bucket" "hcl" {</span>
+<span class="l">bucket_prefix = "tfaws-hcl-"</span>
+<span class="l">      force_destroy=false</span>
+<span class="l">}</span></code></pre></div><div class="recap"><b>この節でできたこと</b>: バージョンを固定する <code>versions.tf</code> と、バケットのコードの <code>main.tf</code> を置きました。</div></section><section id="step2"><h2 class="section-title"><span class="step-badge">STEP 2</span>fmt で書き方を整える</h2><div class="callout "><div class="c-head">ここでやること</div><p><code>terraform fmt</code> で、崩れた字下げと <code>=</code> の位置を整えます。中身は変わりません。</p></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform fmt
+cat main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;main.tf&quot;, &quot;  bucket_prefix = \&quot;tfaws-hcl-\&quot;&quot;, &quot;  force_destroy = false&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>main.tf
+resource "aws_s3_bucket" "hcl" {
+  bucket_prefix = "tfaws-hcl-"
+  force_destroy = false
+}</code></pre></div><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li><code>fmt</code> が、整えたファイルの名前（<code>main.tf</code>）を表示すること</li><li><code>cat</code> で、字下げが2文字ずつにそろい、<code>=</code> の位置もそろったこと</li></ul></div><div class="recap"><b>この節でできたこと</b>: <code>fmt</code> で、書き方を整えました。</div></section><section id="step3"><h2 class="section-title"><span class="step-badge">STEP 3</span>validate のエラーを読んで直す</h2><div class="callout "><div class="c-head">ここでやること</div><p><code>terraform validate</code> で文法と引数を確かめます。<code>validate</code> の前には <code>init</code> が要ります。わざと間違えたコードで、エラーの行番号とメッセージを読みます。</p></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform init
+terraform validate</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;successfully initialized&quot;, &quot;Success! The configuration is valid.&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>Terraform has been successfully initialized!
+…
+Success! The configuration is valid.</code></pre></div><p>まず、最後の閉じかっこ <code>}</code> を消したコードに置き換えて、<code>validate</code> を打ちます。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/hcl/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf（閉じかっこが無い）<span class="kind edit">置き換える</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">resource "aws_s3_bucket" "hcl" {</span>
+<span class="l">  bucket_prefix = "tfaws-hcl-"</span>
+<span class="l">  force_destroy = false</span></code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;rc&quot;: 1}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform validate</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;Unclosed configuration block&quot;, &quot;main.tf line 1&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>╷
+│ Error: Unclosed configuration block
+│
+│   on main.tf line 1, in resource "aws_s3_bucket" "hcl":
+│    1: resource "aws_s3_bucket" "hcl" {
+│
+│ There is no closing brace for this block before the end of the file. This may be caused by incorrect brace nesting elsewhere in this file.
+╵</code></pre></div><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li><code>Error:</code> の行（何が違うか）: 閉じていないブロックがある</li><li><code>on main.tf line 1</code>（どのファイルの何行目から始まるブロックか）</li></ul></div><div class="callout warn2"><div class="c-head">予想してみよう</div><p><b>引数の名前を bucket_prefx と1文字間違えたとき、validate のエラーの最後には、どんな案内が出るでしょうか</b></p><p class="note">動画では、ここで考える間を取ります。答えは、実行した結果で確かめます。</p></div><details class="fold"><summary><span>答え合わせ（実行した後に開く）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><p><code>Did you mean "bucket_prefix"?</code>（bucket_prefix のことですか？）と、正しい名前の案が出ます。</p></div></details><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/hcl/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf（引数の名前を間違えた）<span class="kind edit">置き換える</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">resource "aws_s3_bucket" "hcl" {</span>
+<span class="l">  bucket_prefx  = "tfaws-hcl-"</span>
+<span class="l">  force_destroy = false</span>
+<span class="l">}</span></code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;rc&quot;: 1}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform validate</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;Unsupported argument&quot;, &quot;main.tf line 2&quot;, &quot;Did you mean \&quot;bucket_prefix\&quot;&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>│ Error: Unsupported argument
+│
+│   on main.tf line 2, in resource "aws_s3_bucket" "hcl":
+│    2:   bucket_prefx  = "tfaws-hcl-"
+│
+│ An argument named "bucket_prefx" is not expected here. Did you mean "bucket_prefix"?</code></pre></div><p>正しいコードに戻して、<code>validate</code> が通ることを確かめます。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/hcl/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf（正しいコード）<span class="kind edit">置き換える</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">resource "aws_s3_bucket" "hcl" {</span>
+<span class="l">  bucket_prefix = "tfaws-hcl-"</span>
+<span class="l">  force_destroy = false</span>
+<span class="l">}</span></code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform validate</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;Success! The configuration is valid.&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>Success! The configuration is valid.</code></pre></div><div class="callout warn2"><div class="c-head">自分で1つやってみよう</div><p><b>真偽値の force_destroy に、文字列の "no" を入れると、validate はどうなるでしょうか</b></p></div><p><code>main.tf</code> を開き、次の中身に置き換えて保存してから、<code>validate</code> を打ちます。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/hcl/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf（自分で1つ）<span class="kind edit">置き換える</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">resource "aws_s3_bucket" "hcl" {</span>
+<span class="l">  bucket_prefix = "tfaws-hcl-"</span>
+<span class="l">  force_destroy = "no"</span>
+<span class="l">}</span></code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;rc&quot;: 1}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform validate</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;Incorrect attribute value type&quot;, &quot;a bool is required&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>│ Error: Incorrect attribute value type
+│
+│   on main.tf line 3, in resource "aws_s3_bucket" "hcl":
+│    3:   force_destroy = "no"
+│
+│ Inappropriate value for attribute "force_destroy": a bool is required.</code></pre></div><details class="fold"><summary><span>答えの例（やってみた後に開く）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><p>エラーになります。<code>a bool is required</code>（真偽値が必要）と出て、型が違うことが分かります。真偽値は、ダブルクォーテーションで囲まずに <code>true</code> か <code>false</code> と書きます。</p><p>確かめたら、<code>main.tf</code> を正しいコードに戻しておきます。</p></div></details><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/hcl/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf（正しいコードに戻す）<span class="kind edit">置き換える</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">resource "aws_s3_bucket" "hcl" {</span>
+<span class="l">  bucket_prefix = "tfaws-hcl-"</span>
+<span class="l">  force_destroy = false</span>
+<span class="l">}</span></code></pre></div><div class="recap"><b>この節でできたこと</b>: <code>validate</code> のエラーを、ファイルの名前・行番号・メッセージの順に読んで直しました。このフォルダでは apply しないので、消すものはありません。</div></section><section id="step4"><h2 class="section-title"><span class="step-badge">STEP 4</span>AI の答えの例を読む</h2><div class="callout "><div class="c-head">ここでやること</div><p>AI に、S3 のバケットと3つの守りの設定を書かせた、という場面です。指示の例と答えの例を読み、作られるものと順番を予想します。（この資料の答えの例を使います。自分で AI に頼んだときは、答えが少し違っていても、同じ順番で確かめれば大丈夫です。）</p></div><h3 class="sub-title">指示の例</h3><div class="prompt"><div class="p-head"><span>💬 AI に渡した指示の例</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>Terraform で、AWS の S3 のバケットを1つ作るコードを書いてください。
+条件:
+- Terraform 1.17 系、AWS プロバイダー 6 系の書き方にする
+- リージョンは ap-northeast-1（provider と terraform のブロックは versions.tf にあるので、main.tf の中身だけを答える）
+- バケットの名前は bucket_prefix で "tfaws-ai-" から始める
+- バージョニングを有効にする・AWS が管理する鍵（SSE-S3）で暗号化する・パブリックアクセスをすべてブロックする
+- 設定は、バケットのブロックの中ではなく、設定ごとの別のリソースで書く
+- 秘密の値は書かない</code></pre></div><h3 class="sub-title">答えの例（main.tf）</h3><div class="code-block numbered "><div class="code-head"><span class="label">main.tf（AI の答えの例）<span class="kind ">読む</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">resource "aws_s3_bucket" "ai" {</span>
+<span class="l">  bucket_prefix = "tfaws-ai-"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket_versioning" "ai" {</span>
+<span class="l">  bucket = aws_s3_bucket.ai.id</span>
+<span class="l"></span>
+<span class="l">  versioning_configuration {</span>
+<span class="l">    status = "Enabled"</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket_server_side_encryption_configuration" "ai" {</span>
+<span class="l">  bucket = aws_s3_bucket.ai.id</span>
+<span class="l"></span>
+<span class="l">  rule {</span>
+<span class="l">    apply_server_side_encryption_by_default {</span>
+<span class="l">      sse_algorithm = "AES256"</span>
+<span class="l">    }</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket_public_access_block" "ai" {</span>
+<span class="l">  bucket = aws_s3_bucket.ai.id</span>
+<span class="l"></span>
+<span class="l">  block_public_acls       = true</span>
+<span class="l">  block_public_policy     = true</span>
+<span class="l">  ignore_public_acls      = true</span>
+<span class="l">  restrict_public_buckets = true</span>
+<span class="l">}</span></code></pre></div><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li>リソースが4つ（バケット1つと、設定3つ）</li><li>設定の3つは、<code>bucket = aws_s3_bucket.ai.id</code> の参照で、どのバケットの設定かを決めている</li><li>AI が間違えやすい4つの点（古い書き方・存在しない引数・秘密の値の書き込み・広すぎる公開）が無いか</li></ul></div><div class="callout warn2"><div class="c-head">予想してみよう</div><p><b>この4つのリソースは、どの順番で作られるでしょうか</b></p><p class="note">動画では、ここで考える間を取ります。答えは、実行した結果で確かめます。</p></div><details class="fold"><summary><span>答え合わせ（実行した後に開く）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><p>まずバケット、そのあとで設定の3つです。設定の3つはどれもバケットの <code>id</code> を参照しているので、バケットができてからでないと作れません（設定の3つどうしは順番が決まっていないので、同時に作られます）。</p></div></details><div class="recap"><b>この節でできたこと</b>: 答えの例を読み、作られるものと順番を予想しました。</div></section><section id="step5"><h2 class="section-title"><span class="step-badge">STEP 5</span>fmt・validate・plan で確かめてから作る</h2><div class="callout "><div class="c-head">ここでやること</div><p>新しい作業フォルダ <code>~/tfaws/ai</code> に答えの例を置き、<b>fmt と validate → plan</b> の順で確かめてから、apply します。</p></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>mkdir -p ~/tfaws/ai
+cd ~/tfaws/ai</code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit versions.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/ai/versions.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">versions.tf<span class="kind new">新しく作る</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">terraform {</span>
+<span class="l">  required_version = "&gt;= 1.17.0"</span>
+<span class="l"></span>
+<span class="l">  required_providers {</span>
+<span class="l">    aws = {</span>
+<span class="l">      source  = "hashicorp/aws"</span>
+<span class="l">      version = "~&gt; 6.0"</span>
+<span class="l">    }</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">provider "aws" {</span>
+<span class="l">  region = "ap-northeast-1"</span>
+<span class="l">}</span></code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/ai/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf<span class="kind new">新しく作る</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">resource "aws_s3_bucket" "ai" {</span>
+<span class="l">  bucket_prefix = "tfaws-ai-"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket_versioning" "ai" {</span>
+<span class="l">  bucket = aws_s3_bucket.ai.id</span>
+<span class="l"></span>
+<span class="l">  versioning_configuration {</span>
+<span class="l">    status = "Enabled"</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket_server_side_encryption_configuration" "ai" {</span>
+<span class="l">  bucket = aws_s3_bucket.ai.id</span>
+<span class="l"></span>
+<span class="l">  rule {</span>
+<span class="l">    apply_server_side_encryption_by_default {</span>
+<span class="l">      sse_algorithm = "AES256"</span>
+<span class="l">    }</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket_public_access_block" "ai" {</span>
+<span class="l">  bucket = aws_s3_bucket.ai.id</span>
+<span class="l"></span>
+<span class="l">  block_public_acls       = true</span>
+<span class="l">  block_public_policy     = true</span>
+<span class="l">  ignore_public_acls      = true</span>
+<span class="l">  restrict_public_buckets = true</span>
+<span class="l">}</span></code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform init
+terraform fmt
+terraform validate</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;successfully initialized&quot;, &quot;Success! The configuration is valid.&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>Terraform has been successfully initialized!
+…
+Success! The configuration is valid.</code></pre></div><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li><code>fmt</code> が何も表示しないこと（整える所が無かった）</li><li><code>Success! The configuration is valid.</code></li></ul></div><div class="callout warn2"><div class="c-head">予想してみよう</div><p><b>plan の集計行の追加の数は、いくつでしょうか</b></p><p class="note">動画では、ここで考える間を取ります。答えは、実行した結果で確かめます。</p></div><details class="fold"><summary><span>答え合わせ（実行した後に開く）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><p>追加4です。<code>Plan: 4 to add, 0 to change, 0 to destroy.</code> バケット1つと、設定のリソース3つです。</p></div></details><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform plan</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;4 to add, 0 to change, 0 to destroy&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>  # aws_s3_bucket.ai will be created
+…
+  # aws_s3_bucket_public_access_block.ai will be created
+…
+  # aws_s3_bucket_server_side_encryption_configuration.ai will be created
+…
+  # aws_s3_bucket_versioning.ai will be created
+…
+Plan: 4 to add, 0 to change, 0 to destroy.</code></pre></div><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li>集計行: 追加4・変更0・削除0</li><li><code># aws_s3_bucket_versioning.ai will be created</code> のような、4つのかたまりの先頭の行</li><li>設定のかたまりの <code>bucket = (known after apply)</code>（バケットを作るまで、名前が分からない）</li></ul></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;input&quot;: &quot;yes&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform apply</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;Apply complete! Resources: 4 added&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>aws_s3_bucket.ai: Creating...
+aws_s3_bucket.ai: Creation complete after 1s [id=tfaws-ai-…]
+…
+Apply complete! Resources: 4 added, 0 changed, 0 destroyed.</code></pre></div><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li>最初に <code>aws_s3_bucket.ai: Creation complete</code> が出て、そのあとで設定の3つが作られること（予想した順番）</li></ul></div><div class="recap"><b>この節でできたこと</b>: 答えの例を、fmt と validate、plan の順に確かめてから作りました。</div></section><section id="step6"><h2 class="section-title"><span class="step-badge">STEP 6</span>コンソールで3つの守りを確かめて、消す</h2><div class="callout "><div class="c-head">ここでやること</div><p>コンソールで、バケットに3つの守りの設定が付いていることを確かめてから、<code>destroy</code> で消します。</p></div><ol><li>コンソールで S3 を開き、「汎用バケット」の一覧で <code>tfaws-ai-</code> と検索して、バケットの名前を押します。</li><li>「プロパティ」のタブで、「バケットのバージョニング」が「有効」、「デフォルトの暗号化」が「Amazon S3 マネージドキーを使用したサーバー側の暗号化 (SSE-S3)」になっていることを確かめます。</li><li>「アクセス許可」のタブで、「ブロックパブリックアクセス (バケット設定)」が「オン」になっていることを確かめます。</li></ol><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li>バージョニング: 有効</li><li>デフォルトの暗号化: SSE-S3</li><li>ブロックパブリックアクセス: オン</li></ul></div><p>CloudShell に戻り、消える数が4つであることを読んでから <code>yes</code> と打ちます。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;input&quot;: &quot;yes&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform destroy</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;0 to add, 0 to change, 4 to destroy&quot;, &quot;Destroy complete! Resources: 4 destroyed&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>Plan: 0 to add, 0 to change, 4 to destroy.
+…
+Destroy complete! Resources: 4 destroyed.</code></pre></div><div class="callout ok"><div class="c-head">どこを見るか</div><ul><li>消すときは、設定の3つが先で、バケットが最後に消えること（作る順の逆）</li></ul></div><p>S3 の一覧を更新して、<code>tfaws-ai-</code> で始まるバケットが無くなったことを確かめます。</p><div class="recap"><b>この節でできたこと</b>: コンソールで3つの守りを確かめてから、残さず消しました。</div></section><section id="step7"><h2 class="section-title"><span class="step-badge">STEP 7</span>古い書き方を見つける</h2><div class="callout "><div class="c-head">ここでやること</div><p>AI の答えに、古い書き方が混ざっていた場合を試します。古い書き方は、<code>validate</code> が通っても、警告（<code>Warning</code>）で知らせてくれることがあります。</p></div><div class="callout warn2"><div class="c-head">自分で1つやってみよう</div><p><b>次の答えの例には、古い書き方が1か所混ざっています。validate を打って、どこかを見つけましょう</b></p></div><p><code>main.tf</code> を開き、次の中身に置き換えて保存してから、<code>validate</code> を打ちます（<b>apply はしません</b>）。</p><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/ai/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf（古い書き方が混ざった答えの例）<span class="kind edit">置き換える</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">resource "aws_s3_bucket" "ai" {</span>
+<span class="l">  bucket_prefix = "tfaws-ai-"</span>
+<span class="l"></span>
+<span class="l">  versioning {</span>
+<span class="l">    enabled = true</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket_server_side_encryption_configuration" "ai" {</span>
+<span class="l">  bucket = aws_s3_bucket.ai.id</span>
+<span class="l"></span>
+<span class="l">  rule {</span>
+<span class="l">    apply_server_side_encryption_by_default {</span>
+<span class="l">      sse_algorithm = "AES256"</span>
+<span class="l">    }</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket_public_access_block" "ai" {</span>
+<span class="l">  bucket = aws_s3_bucket.ai.id</span>
+<span class="l"></span>
+<span class="l">  block_public_acls       = true</span>
+<span class="l">  block_public_policy     = true</span>
+<span class="l">  ignore_public_acls      = true</span>
+<span class="l">  restrict_public_buckets = true</span>
+<span class="l">}</span></code></pre></div><div data-rh="{&quot;t&quot;: &quot;cmd&quot;}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>terraform validate</code></pre></div><div data-rh="{&quot;t&quot;: &quot;expect&quot;, &quot;contains&quot;: [&quot;deprecated&quot;, &quot;aws_s3_bucket_versioning&quot;]}" class="code-block out"><div class="code-head"><span class="label">表示される内容（例）</span></div><pre><code>│ Warning: Argument is deprecated
+│
+│   with aws_s3_bucket.ai,
+│   on main.tf line 4, in resource "aws_s3_bucket" "ai":
+│    4:   versioning {
+│
+│ versioning is deprecated. Use the aws_s3_bucket_versioning resource instead.
+╵
+Success! The configuration is valid, but there were some validation warnings as shown above.</code></pre></div><details class="fold"><summary><span>答えの例（やってみた後に開く）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><p>バケットのブロックの中の <code>versioning { … }</code> です。<code>Warning: Argument is deprecated</code>（この書き方は古く、使わないほうがよい）と出て、<code>Use the aws_s3_bucket_versioning resource instead</code>（代わりに aws_s3_bucket_versioning のリソースを使う）と、今の書き方を教えてくれます。<code>validate</code> は通る（<code>Success!</code>）ので、警告まで読むことが大切です。</p><p>確かめたら、<code>main.tf</code> を STEP 5 の答えの例に戻しておきます。</p></div></details><div data-rh="{&quot;t&quot;: &quot;cmd&quot;, &quot;skip&quot;: true}" class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>edit main.tf</code></pre></div><div data-rh="{&quot;t&quot;: &quot;file&quot;, &quot;path&quot;: &quot;tfaws/ai/main.tf&quot;}" class="code-block numbered "><div class="code-head"><span class="label">main.tf（STEP 5 の中身に戻す）<span class="kind edit">置き換える</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">resource "aws_s3_bucket" "ai" {</span>
+<span class="l">  bucket_prefix = "tfaws-ai-"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket_versioning" "ai" {</span>
+<span class="l">  bucket = aws_s3_bucket.ai.id</span>
+<span class="l"></span>
+<span class="l">  versioning_configuration {</span>
+<span class="l">    status = "Enabled"</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket_server_side_encryption_configuration" "ai" {</span>
+<span class="l">  bucket = aws_s3_bucket.ai.id</span>
+<span class="l"></span>
+<span class="l">  rule {</span>
+<span class="l">    apply_server_side_encryption_by_default {</span>
+<span class="l">      sse_algorithm = "AES256"</span>
+<span class="l">    }</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket_public_access_block" "ai" {</span>
+<span class="l">  bucket = aws_s3_bucket.ai.id</span>
+<span class="l"></span>
+<span class="l">  block_public_acls       = true</span>
+<span class="l">  block_public_policy     = true</span>
+<span class="l">  ignore_public_acls      = true</span>
+<span class="l">  restrict_public_buckets = true</span>
+<span class="l">}</span></code></pre></div><div class="recap"><b>この節でできたこと</b>: 古い書き方は、<code>validate</code> の警告から見つけられることを確かめました。</div></section><div class="callout ok"><div class="c-head">このハンズオンでできたこと</div><ul class="checklist"><li><code>terraform</code> のブロックでバージョンを固定し、<code>versions.tf</code> と <code>main.tf</code> に分けられる</li><li><code>fmt</code> で書き方を整えられる</li><li><code>validate</code> のエラーを、ファイルの名前・行番号・メッセージの順に読んで直せる</li><li>AI の答えを、読む → fmt と validate → plan の順で確かめてから作れる</li><li>S3 の3つの守りの設定が、別々のリソースになっていることを、コンソールでも確かめられる</li></ul></div><div class="callout warn2"><div class="c-head">費用と後片付け</div><p>S3 のバケットは、中身が空ならほとんど費用はかかりません。STEP 6 で消したことを、S3 の一覧で必ず確かめてください。途中でやめるときも、<code>~/tfaws/ai</code> で <code>terraform destroy</code> を実行してから終わります。</p></div>
+<section id="faq"><h2 class="section-title">つまずきやすい点</h2><details class="faq"><summary><code>terraform validate</code> で <code>Missing required provider</code> や、init をするよう言われる</summary><p>そのフォルダで <code>terraform init</code> をまだ実行していません。<code>terraform init</code> を打ってから、もう一度 <code>validate</code> を打ちます。</p></details><details class="faq"><summary><code>terraform fmt</code> で何も表示されない</summary><p>整える所が無かった、という意味です。STEP 2 で何も出ないときは、崩した字下げのコードが保存されていない可能性があります。<code>cat main.tf</code> で中身を確かめます。</p></details><details class="faq"><summary>自分で AI に頼んだら、答えの例と違うコードが出てきた</summary><p>AI の答えは毎回少しずつ違います。この資料の手順（読む → fmt と validate → plan）で確かめ、集計行が追加4になれば、作るものは同じです。迷ったら、資料の答えの例を使ってください。</p></details><details class="faq"><summary>CloudShell が切れた・開き直した</summary><details class="fold"><summary><span>CloudShell が切れた・開き直したとき</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><p>CloudShell は、操作しない時間が続くと切れます。ページを開き直すか、「アクション」→「再起動」でつながり直します。</p><p><b>ホームのファイル（作業フォルダ・<code>~/bin</code> の Terraform・<code>~/.bashrc</code> の設定）は残ります。</b>一方、AWS のプロバイダーを置いている <code>/tmp</code> は消えるので、作業フォルダに移動して <code>terraform init</code> を実行し直してから続けます。</p><div class="code-block  cmd"><div class="code-head"><span class="label">CloudShell</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>cd ~/tfaws/ai
+terraform init</code></pre></div><p><code>apply</code> や <code>destroy</code> の途中で切れたときも、AWS の側の作成・削除は進んでいることがあります。すぐに同じコマンドを打ち直さず、<code>terraform plan</code> で今の状態を確かめてから進めます。</p></div></details></details><details class="faq"><summary>apply で <code>AccessDenied</code>（<code>s3:CreateBucket</code> など）が出る</summary><p>CloudShell は、サインインした人の権限で動きます。その人に S3 を作る権限がありません。配布資料の index の第0章「始める前の準備」の権限の一覧を付けてから、もう一度 <code>terraform apply</code> を実行します。会社のアカウントでは、管理者に相談してください。</p></details></section>
+<h3 class="sub-title">確認に使った公式情報（2026-11-18 確認）</h3>
+<ol class="src"><li>Terraform: Command: fmt: <a href="https://developer.hashicorp.com/terraform/cli/commands/fmt" target="_blank" rel="noopener">https://developer.hashicorp.com/terraform/cli/commands/fmt</a></li><li>Terraform: Command: validate: <a href="https://developer.hashicorp.com/terraform/cli/commands/validate" target="_blank" rel="noopener">https://developer.hashicorp.com/terraform/cli/commands/validate</a></li><li>Terraform: Version Constraints: <a href="https://developer.hashicorp.com/terraform/language/expressions/version-constraints" target="_blank" rel="noopener">https://developer.hashicorp.com/terraform/language/expressions/version-constraints</a></li><li>Terraform Registry: aws_s3_bucket_versioning: <a href="https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_versioning" target="_blank" rel="noopener">https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_versioning</a></li><li>AWS: Blocking public access to your Amazon S3 storage: <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html" target="_blank" rel="noopener">https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html</a></li></ol>
+<footer>ハンズオン：「HCL を読む」 / 確認日: 2026-11-18 / 撮影・確認の環境: AWS CloudShell（東京リージョン）・Terraform 1.17 系（確認は 1.17.2）・AWS プロバイダー 6 系（確認は 6.73.0）。完成時点のコードは、配布資料の章のフォルダにあります（このハンズオンの動画と同じ中身）。バケットの名前の後ろの文字・時刻・ID は、人ごと・実行ごとに違います。コンソールの画面・コマンドの表示・料金は、更新で変わることがあります。最新の情報は AWS と HashiCorp の公式ドキュメントでご確認ください。バージョンと料金の最新情報は、配布資料の index の第0章「バージョンと料金の最新情報」にあります。</footer>
+</div>
+<script>
+function copyText(btn){
+  const box = btn.closest('.code-block, .prompt');
+  const code = box.querySelector('pre code');
+  const text = code.innerText.replace(/\n$/, '');
+  const done = () => { btn.textContent = 'コピーしました'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'コピー'; btn.classList.remove('copied'); }, 1800); };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done, () => fallback(text, done));
+  } else { fallback(text, done); }
+}
+function fallback(text, done){
+  const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+  document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } finally { document.body.removeChild(t); }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# ラボ2 手作業で消したら、state と実物が合わない
+# 1. セキュリティグループを作る
+cd ~/tfaws_ex4/lab2
+terraform init
+terraform apply
+
+# 2. 誰かがコンソールで消した、という状況を作る（Terraform を使わずに消す）
+aws ec2 delete-security-group --group-id $(terraform output -raw sg_id)
+
+# 3. 調べる
+terraform state list
+terraform plan

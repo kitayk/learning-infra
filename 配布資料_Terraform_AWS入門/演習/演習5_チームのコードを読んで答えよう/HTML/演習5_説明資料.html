@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>演習5 チームのコードを読んで答えよう｜Terraform × AWS 入門</title>
+<style>
+  :root{
+    --navy:#1F3864; --navy-light:#2E5395; --accent:#F4B400; --bg:#F5F7FA;
+    --card:#FFFFFF; --border:#DDE3EC; --text:#26313F; --muted:#5B6B7C;
+    --hint-bg:#FFF8E1; --hint-border:#F0C244; --given-bg:#EEF3FA;
+    --code-bg:#1E2530; --code-text:#E8ECF1; --code-border:#333B47;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,メイリオ,Noto Sans CJK JP,Arial,sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.75; font-size:16px;
+  }
+  header.hero{
+    background:linear-gradient(135deg,var(--navy) 0%, var(--navy-light) 100%);
+    color:#fff; padding:36px 24px 30px;
+  }
+  header.hero .eyebrow{font-size:13px; letter-spacing:.08em; opacity:.8; margin-bottom:6px;}
+  header.hero h1{margin:0 0 10px; font-size:26px;}
+  header.hero p{margin:0; opacity:.92; font-size:14px;}
+  .wrap{max-width:920px; margin:0 auto; padding:0 20px 80px;}
+  .goal-box{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:20px 24px; margin-top:-20px; box-shadow:0 4px 14px rgba(31,56,100,.08);
+  }
+  .goal-box h2{font-size:15px; color:var(--navy); margin:0 0 8px;}
+  .goal-box ul{margin:0; padding-left:20px;}
+  section{margin-top:40px;}
+  h2.section-title{
+    font-size:20px; color:var(--navy); border-bottom:3px solid var(--navy);
+    padding-bottom:8px; margin-bottom:18px;
+  }
+  h3.sub-title{
+    font-size:16px; color:var(--navy-light); margin:26px 0 10px;
+    padding-left:10px; border-left:5px solid var(--navy-light);
+  }
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:20px 24px; margin-bottom:16px;
+  }
+  .given{background:var(--given-bg); border:1px solid #C9D9EF;}
+  .given .tag{
+    display:inline-block; background:var(--navy); color:#fff; font-size:11px;
+    padding:2px 10px; border-radius:12px; margin-bottom:10px;
+  }
+  .term{color:var(--navy); font-weight:700;}
+  table{border-collapse:collapse; width:100%; margin:10px 0 4px; font-size:14px;}
+  th,td{border:1px solid var(--border); padding:8px 10px; text-align:left;}
+  th{background:var(--navy); color:#fff; font-weight:600;}
+  tr:nth-child(even) td{background:#FAFBFD;}
+  .task-box{
+    background:#fff; border:1.5px solid var(--navy-light); border-radius:10px;
+    padding:20px 24px; margin:16px 0;
+  }
+  .task-box .task-label{
+    display:inline-block; background:var(--accent); color:#3A2A00; font-weight:700;
+    font-size:12px; padding:3px 12px; border-radius:12px; margin-bottom:10px;
+  }
+  .task-box .file-ref{
+    display:inline-block; background:#EAF1FB; color:var(--navy); font-size:13px;
+    padding:6px 12px; border-radius:6px; margin-top:6px; font-family:Consolas,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;
+  }
+  .os-tabs{display:flex; gap:10px; margin-bottom:14px;}
+  .os-tabs span{
+    background:var(--given-bg); border:1px solid #C9D9EF; color:var(--navy);
+    font-weight:700; font-size:13px; padding:5px 14px; border-radius:14px;
+  }
+  details.hint{
+    background:var(--hint-bg); border:1px solid var(--hint-border); border-radius:8px;
+    margin-top:12px; padding:2px 16px;
+  }
+  details.hint summary{
+    cursor:pointer; font-weight:700; color:#7A5B00; padding:10px 0; list-style:none;
+  }
+  details.hint summary::-webkit-details-marker{display:none;}
+  details.hint summary::before{content:"\1F4A1 "; }
+  details.hint[open] summary{border-bottom:1px solid var(--hint-border); margin-bottom:10px;}
+  details.hint p{margin:0 0 12px; font-size:14.5px;}
+  .note{font-size:13px; color:var(--muted);}
+  ol.steps{padding-left:22px;}
+  ol.steps li{margin-bottom:8px;}
+  .checklist{list-style:none; padding:0; margin:0;}
+  .checklist li{
+    padding:10px 14px; border:1px solid var(--border); border-radius:8px;
+    margin-bottom:8px; background:#fff;
+  }
+  .checklist li::before{content:"\2610 "; color:var(--navy-light); font-weight:700;}
+  .code-block .hl{color:#8FCAD2; font-weight:700;}
+  .code-block .cmt{color:#8B98A8;}
+
+  figure{margin:18px 0; text-align:center;}
+  figure svg{max-width:100%; height:auto; border:1px solid #D7E3E6; border-radius:8px; background:#fff;}
+  figcaption{font-size:13px; color:#5A6B75; margin-top:8px;}
+  code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace; background:#EEF3FA; padding:1px 5px; border-radius:4px;}
+
+  @media (max-width:640px){ table{font-size:12.5px;} th,td{padding:6px 7px;} }
+
+  /* ===== 折りたたみ（details.hint／details.faq）を「開ける」と分かるようにする（2026-09-25 ユーザー指摘・2-3 と同じ対策） ===== */
+  details.hint summary, details.faq summary{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  details.hint summary::after, details.faq summary::after{
+    content:"クリックして開く ▼"; margin-left:auto; white-space:nowrap;
+    font-size:12px; font-weight:700; color:#fff; background:#B07D00;
+    border-radius:12px; padding:3px 12px;
+  }
+  details.faq summary::after{background:#2E5395;}
+  details.hint[open] summary::after, details.faq[open] summary::after{content:"閉じる ▲"; background:#8A96A0;}
+  details.hint:not([open]):hover{box-shadow:0 2px 8px rgba(122,91,0,.25);}
+  details.faq:not([open]):hover{box-shadow:0 2px 8px rgba(31,56,100,.18);}
+  details.hint summary:hover, details.faq summary:hover{text-decoration:underline;}
+  details.hint summary:focus-visible, details.faq summary:focus-visible{outline:3px solid #1E7F8C; outline-offset:2px; border-radius:4px;}
+
+  /* ===== 演習1・2 で追加 ===== */
+  code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace; background:#EEF1F5; border:1px solid #DDE3EC;
+       border-radius:4px; padding:0 5px; font-size:.92em; word-break:break-all;}
+  .given code{background:#fff;}
+  ul{padding-left:22px;}
+:root{--navy:#1F3864;--navy-light:#2E5395;--accent:#F4B400;--bg:#F5F7FA;--card:#FFFFFF;--border:#DDE3EC;--text:#26313F;--muted:#5B6B7C;--hint-bg:#FFF8E1;--hint-border:#F0C244;--given-bg:#EEF3FA;--code-bg:#1E2530;--code-text:#E8ECF1;--code-border:#333B47;--danger:#B3261E;--danger-bg:#FDECEA;--ok:#1E7F4C;--ok-bg:#E8F5EE;--teal:#1E7F8C;--teal-bg:#EAF6F7}
+/* コードブロック */
+.code-block{margin:12px 0 16px;border-radius:8px;overflow:hidden;border:1px solid var(--code-border);background:var(--code-bg)}
+.code-head{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#2A323F;color:#C9D2DE;padding:6px 12px;font-size:12.5px;font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace}
+.code-head .label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.code-head .kind{font-family:"Meiryo",sans-serif;font-size:11px;background:#475569;color:#fff;border-radius:10px;padding:1px 8px}
+.code-head .kind.new{background:var(--teal)}
+.code-head .kind.edit{background:#8A5A00}
+.copy-btn{background:#475569;color:#fff;border:none;padding:3px 12px;border-radius:4px;font-size:12px;cursor:pointer;white-space:nowrap;font-family:"Meiryo",sans-serif}
+.copy-btn:hover{background:var(--teal)}
+.copy-btn.copied{background:var(--ok)}
+.code-block pre{margin:0;padding:12px 16px;overflow-x:auto;color:var(--code-text);font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;font-size:13.5px;line-height:1.7}
+.code-block pre code{background:none;padding:0;color:inherit;font-size:inherit;word-break:normal;white-space:pre}
+.code-block.numbered pre code{counter-reset:ln}
+.code-block.numbered .l{counter-increment:ln}
+.code-block.numbered .l::before{content:counter(ln);display:inline-block;width:2.2em;margin-right:1em;text-align:right;color:#6B7686;user-select:none}
+.code-block .cm{color:#8FB58F}
+.code-block.cmd{background:#0F172A}
+.code-block.out{background:#F3F4F6;border-color:var(--border)}
+.code-block.out .code-head{background:#E2E8F0;color:#475569}
+.code-block.out pre{color:#1F2937}
+.code-block.secret{border:2px solid var(--danger)}
+.code-block.secret .code-head{background:#5B1B17;color:#FDECEA}
+/* AI への指示の例 */
+.prompt{border:1px solid #BFD8DC;border-left:6px solid var(--teal);background:var(--teal-bg);border-radius:0 8px 8px 0;margin:12px 0 16px}
+.prompt .p-head{display:flex;justify-content:space-between;align-items:center;padding:8px 14px 0;font-size:13px;font-weight:700;color:var(--teal)}
+.prompt pre{margin:0;padding:6px 16px 14px;white-space:pre-wrap;font-family:"Meiryo","Hiragino Kaku Gothic ProN",sans-serif;font-size:14.5px;line-height:1.75;color:var(--text)}
+.prompt pre code{background:none;padding:0;font-family:inherit;font-size:inherit;word-break:normal}
+/* 補足 */
+.callout{border-left:5px solid var(--teal);background:var(--teal-bg);padding:10px 16px;margin:12px 0;border-radius:0 8px 8px 0;font-size:14.5px}
+.callout.warn2{border-color:#D97706;background:#FFFBEB}
+.callout.danger{border-color:var(--danger);background:var(--danger-bg)}
+.callout.ok{border-color:var(--ok);background:var(--ok-bg)}
+.callout .c-head{font-weight:700;font-size:13px;margin-bottom:2px;color:var(--teal)}
+.callout.warn2 .c-head{color:#92400E}
+.callout.danger .c-head{color:var(--danger)}
+.callout.ok .c-head{color:var(--ok)}
+.callout p{margin:.2em 0}
+.callout ul{margin:.3em 0;padding-left:20px}
+.read-list{list-style:none;padding:0;margin:8px 0}
+.read-list li{position:relative;padding:8px 12px 8px 44px;border-bottom:1px dashed var(--border);font-size:15px}
+.read-list li .num{position:absolute;left:6px;top:9px;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:26px}
+
+.tbl{overflow-x:auto}
+details.fold{background:#fff;border:1px solid var(--border);border-radius:8px;margin:10px 0}
+details.fold>summary{cursor:pointer;list-style:none;padding:10px 16px;font-weight:700;color:var(--navy);display:flex;justify-content:space-between;align-items:center;gap:10px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .open-badge{flex-shrink:0;font-size:12px;font-weight:700;background:var(--given-bg);color:var(--navy-light);border:1px solid #C9D9EF;border-radius:12px;padding:1px 10px}
+details.fold[open]>summary .open-badge{background:var(--navy-light);color:#fff}
+details.fold>.fold-body{padding:0 16px 12px}
+.os{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.os>div{min-width:0}
+.os>div>.os-name{font-size:13px;font-weight:700;color:var(--navy);margin:6px 0 -6px}
+code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;background:#EEF1F5;border:1px solid #DDE3EC;border-radius:4px;padding:0 5px;font-size:.92em;overflow-wrap:anywhere}
+.code-block pre code, .prompt pre code{border:none}
+.given code{background:#fff}
+ul{padding-left:22px}
+table{border-collapse:collapse;width:100%;margin:10px 0 4px;font-size:14px}
+th,td{border:1px solid #DDE3EC;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#1F3864;color:#fff;font-weight:600}
+.predict td:last-child{width:120px}
+.sev{display:inline-block;border-radius:10px;padding:0 9px;font-size:12px;font-weight:700;color:#fff}
+.sev.h{background:#B3261E}.sev.m{background:#B7791F}.sev.l{background:#5B6B7C}
+.prompt pre,.prompt pre code{font-family:"Meiryo","メイリオ","Noto Sans CJK JP",sans-serif}
+.copy-btn,.code-head .kind{font-family:"Meiryo","メイリオ","Noto Sans CJK JP",sans-serif}
+@media print{.copy-btn{display:none}details{display:block}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap" style="padding:0;"><div class="eyebrow">Terraform × AWS 入門　第8章　演習5</div><h1>演習5　チームのコードを読んで答えよう</h1><p>対象：第8章（第8章の講義・第8章のハンズオン）　｜　所要時間の目安：20分　｜　費用：なし（読むだけ。AWS に接続しません）</p></div></header><div class="wrap"><div class="goal-box"><h2>この演習の目標</h2><ul><li>チームのリポジトリのコードを、<b>README → バージョンと backend・provider → 環境ごとの値 → 作るものとモジュール</b>の順に読める</li><li>コードから、<b>state の置き場所・作る先のアカウントとリージョン・環境ごとの違い</b>を読み取れる</li><li>変更を頼まれたときに、plan に出る記号と集計行を、apply の前に予想できる</li></ul></div><section><h2 class="section-title">演習の進め方</h2><div class="task-box"><span class="task-label">やること</span><ol class="steps"><li>配布物の <code>team-infra</code> を、講義「チームのリポジトリを読む順番」の順番で読む（下にもファイルを載せています）</li><li>下の「問い」の6つに、ファイル名と行を根拠にして答える</li><li>解説資料で答え合わせをする</li></ol><p class="file-ref">配布物／tfaws_ex5／team-infra（README.md・versions.tf・backend.hcl・provider.tf・variables.tf・envs/・main.tf・outputs.tf・modules/network/）</p><p class="note">※AWS に接続しなくても解けます。CloudShell も使いません。</p><p class="note">※コードの中の <code>111122223333</code> は、説明のための架空のアカウントの番号です。</p></div></section><section><h2 class="section-title">読む順番（講義「チームのリポジトリを読む順番」）</h2><div class="tbl"><table><tr><th style="width:8%">順番</th><th style="width:38%">読むファイル</th><th>確かめること</th></tr><tr><td>1</td><td>README.md・versions.tf</td><td>何のためのコードか・使い方・チームの決まり。Terraform とプロバイダーのバージョン</td></tr><tr><td>2</td><td>versions.tf の backend・backend.hcl・provider.tf</td><td>state がどこにあるか。どのアカウントとリージョンに作るか</td></tr><tr><td>3</td><td>envs/dev.tfvars・envs/stg.tfvars・variables.tf</td><td>どの環境に、どんな値で作っているか</td></tr><tr><td>4</td><td>main.tf・outputs.tf・modules/network/</td><td>作るものと、モジュールに渡している値</td></tr></table></div></section><section><h2 class="section-title">チームのコード</h2><div class="code-block numbered "><div class="code-head"><span class="label">team-infra/README.md<span class="kind ">text</span></span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l"><span class="cm"># team-infra</span></span>
+<span class="l"></span>
+<span class="l">Web チームの、検証用の Web サーバーを作るコードです。</span>
+<span class="l">dev（開発用）と stg（検証用）の2つの環境を、同じコードで作ります。</span>
+<span class="l"></span>
+<span class="l"><span class="cm">## 使い方</span></span>
+<span class="l"></span>
+<span class="l">1. 打つ前に、アカウントを確かめる</span>
+<span class="l">   aws sts get-caller-identity</span>
+<span class="l">2. state の置き場所を渡して、準備する</span>
+<span class="l">   terraform init -backend-config=backend.hcl</span>
+<span class="l">3. 環境を選ぶ（dev か stg）</span>
+<span class="l">   terraform workspace select dev</span>
+<span class="l">4. 環境の値のファイルを渡して、予告を見る</span>
+<span class="l">   terraform plan -var-file=envs/dev.tfvars</span>
+<span class="l"></span>
+<span class="l"><span class="cm">## チームの決まり</span></span>
+<span class="l"></span>
+<span class="l">- 手を入れる前に、何も書き換えずに plan を打ち、変更なし（No changes.）を確かめる</span>
+<span class="l">- 直すのは、頼まれた1か所だけ。plan で、その1か所だけが変わることを確かめてから apply する</span>
+<span class="l">- コンソールで手で変えない。変えたいときは、このコードを直す</span>
+<span class="l">- インスタンスの種類を変えるときは、料金が変わるので、チームに相談する</span></code></pre></div><div class="code-block numbered "><div class="code-head"><span class="label">team-infra/versions.tf</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">terraform {</span>
+<span class="l">  required_version = "&gt;= 1.17.0"</span>
+<span class="l"></span>
+<span class="l">  required_providers {</span>
+<span class="l">    aws = {</span>
+<span class="l">      source  = "hashicorp/aws"</span>
+<span class="l">      version = "~&gt; 6.0"</span>
+<span class="l">    }</span>
+<span class="l">  }</span>
+<span class="l"></span>
+<span class="l">  backend "s3" {</span>
+<span class="l">    key          = "team-infra/terraform.tfstate"</span>
+<span class="l">    region       = "ap-northeast-1"</span>
+<span class="l">    use_lockfile = true</span>
+<span class="l">  }</span>
+<span class="l">}</span></code></pre></div><div class="code-block numbered "><div class="code-head"><span class="label">team-infra/backend.hcl</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">bucket = "tfaws-team-state-111122223333"</span></code></pre></div><div class="code-block numbered "><div class="code-head"><span class="label">team-infra/provider.tf</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">provider "aws" {</span>
+<span class="l">  region              = "ap-northeast-1"</span>
+<span class="l">  allowed_account_ids = ["111122223333"]</span>
+<span class="l"></span>
+<span class="l">  default_tags {</span>
+<span class="l">    tags = {</span>
+<span class="l">      Team      = "web-team"</span>
+<span class="l">      Env       = var.env</span>
+<span class="l">      ManagedBy = "terraform"</span>
+<span class="l">    }</span>
+<span class="l">  }</span>
+<span class="l">}</span></code></pre></div><div class="code-block numbered "><div class="code-head"><span class="label">team-infra/variables.tf</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">variable "env" {</span>
+<span class="l">  type        = string</span>
+<span class="l">  description = "環境の名前（dev か stg）"</span>
+<span class="l"></span>
+<span class="l">  validation {</span>
+<span class="l">    condition     = contains(["dev", "stg"], var.env)</span>
+<span class="l">    error_message = "env は dev か stg にしてください。"</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">variable "vpc_cidr" {</span>
+<span class="l">  type        = string</span>
+<span class="l">  description = "VPC の IP アドレスの範囲"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">variable "subnet_cidr" {</span>
+<span class="l">  type        = string</span>
+<span class="l">  description = "公開用のサブネットの IP アドレスの範囲"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">variable "instance_type" {</span>
+<span class="l">  type        = string</span>
+<span class="l">  description = "Web サーバーのインスタンスの種類"</span>
+<span class="l">  default     = "t3.micro"</span>
+<span class="l">}</span></code></pre></div><div class="code-block numbered "><div class="code-head"><span class="label">team-infra/envs/dev.tfvars</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">env         = "dev"</span>
+<span class="l">vpc_cidr    = "10.10.0.0/16"</span>
+<span class="l">subnet_cidr = "10.10.1.0/24"</span></code></pre></div><div class="code-block numbered "><div class="code-head"><span class="label">team-infra/envs/stg.tfvars</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">env           = "stg"</span>
+<span class="l">vpc_cidr      = "10.20.0.0/16"</span>
+<span class="l">subnet_cidr   = "10.20.1.0/24"</span>
+<span class="l">instance_type = "t3.micro"</span></code></pre></div><div class="code-block numbered "><div class="code-head"><span class="label">team-infra/main.tf</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">locals {</span>
+<span class="l">  name = "team-${var.env}"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">module "network" {</span>
+<span class="l">  source = "./modules/network"</span>
+<span class="l"></span>
+<span class="l">  name        = local.name</span>
+<span class="l">  vpc_cidr    = var.vpc_cidr</span>
+<span class="l">  subnet_cidr = var.subnet_cidr</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_security_group" "web" {</span>
+<span class="l">  name   = "${local.name}-web"</span>
+<span class="l">  vpc_id = module.network.vpc_id</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_vpc_security_group_ingress_rule" "http" {</span>
+<span class="l">  security_group_id = aws_security_group.web.id</span>
+<span class="l">  from_port         = 80</span>
+<span class="l">  to_port           = 80</span>
+<span class="l">  ip_protocol       = "tcp"</span>
+<span class="l">  cidr_ipv4         = "0.0.0.0/0"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_vpc_security_group_egress_rule" "all" {</span>
+<span class="l">  security_group_id = aws_security_group.web.id</span>
+<span class="l">  ip_protocol       = "-1"</span>
+<span class="l">  cidr_ipv4         = "0.0.0.0/0"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">data "aws_ami" "al2023" {</span>
+<span class="l">  most_recent = true</span>
+<span class="l">  owners      = ["amazon"]</span>
+<span class="l"></span>
+<span class="l">  filter {</span>
+<span class="l">    name   = "name"</span>
+<span class="l">    values = ["al2023-ami-2023.*-x86_64"]</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_instance" "web" {</span>
+<span class="l">  ami                    = data.aws_ami.al2023.id</span>
+<span class="l">  instance_type          = var.instance_type</span>
+<span class="l">  subnet_id              = module.network.subnet_id</span>
+<span class="l">  vpc_security_group_ids = [aws_security_group.web.id]</span>
+<span class="l"></span>
+<span class="l">  user_data = &lt;&lt;-EOT</span>
+<span class="l">    <span class="cm">#!/bin/bash</span></span>
+<span class="l">    dnf install -y httpd</span>
+<span class="l">    echo "Hello from ${local.name}" &gt; /var/www/html/index.html</span>
+<span class="l">    systemctl enable --now httpd</span>
+<span class="l">  EOT</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Name = "${local.name}-web"</span>
+<span class="l">  }</span>
+<span class="l">}</span></code></pre></div><div class="code-block numbered "><div class="code-head"><span class="label">team-infra/outputs.tf</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">output "url" {</span>
+<span class="l">  value = "http://${aws_instance.web.public_ip}"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">output "vpc_id" {</span>
+<span class="l">  value = module.network.vpc_id</span>
+<span class="l">}</span></code></pre></div><div class="code-block numbered "><div class="code-head"><span class="label">team-infra/modules/network/main.tf</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">resource "aws_vpc" "this" {</span>
+<span class="l">  cidr_block = var.vpc_cidr</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Name = var.name</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_subnet" "public" {</span>
+<span class="l">  vpc_id                  = aws_vpc.this.id</span>
+<span class="l">  cidr_block              = var.subnet_cidr</span>
+<span class="l">  availability_zone       = "ap-northeast-1a"</span>
+<span class="l">  map_public_ip_on_launch = true</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Name = "${var.name}-public"</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_internet_gateway" "this" {</span>
+<span class="l">  vpc_id = aws_vpc.this.id</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Name = var.name</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_route_table" "public" {</span>
+<span class="l">  vpc_id = aws_vpc.this.id</span>
+<span class="l"></span>
+<span class="l">  route {</span>
+<span class="l">    cidr_block = "0.0.0.0/0"</span>
+<span class="l">    gateway_id = aws_internet_gateway.this.id</span>
+<span class="l">  }</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Name = "${var.name}-public"</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_route_table_association" "public" {</span>
+<span class="l">  subnet_id      = aws_subnet.public.id</span>
+<span class="l">  route_table_id = aws_route_table.public.id</span>
+<span class="l">}</span></code></pre></div><div class="code-block numbered "><div class="code-head"><span class="label">team-infra/modules/network/variables.tf</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">variable "name" {</span>
+<span class="l">  type        = string</span>
+<span class="l">  description = "名前の頭に付ける文字"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">variable "vpc_cidr" {</span>
+<span class="l">  type        = string</span>
+<span class="l">  description = "VPC の IP アドレスの範囲"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">variable "subnet_cidr" {</span>
+<span class="l">  type        = string</span>
+<span class="l">  description = "公開用のサブネットの IP アドレスの範囲"</span>
+<span class="l">}</span></code></pre></div><div class="code-block numbered "><div class="code-head"><span class="label">team-infra/modules/network/outputs.tf</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">output "vpc_id" {</span>
+<span class="l">  value = aws_vpc.this.id</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">output "subnet_id" {</span>
+<span class="l">  value = aws_subnet.public.id</span>
+<span class="l">}</span></code></pre></div></section><section><h2 class="section-title">問い</h2><div class="tbl"><table><tr><th style="width:6%"></th><th>問い</th></tr><tr><td>①</td><td>state は、どこに置かれていますか。バケットの名前と、その中の置き場所（キー）を答えてください</td></tr><tr><td>②</td><td>このコードは、どのアカウントの、どのリージョンに作りますか。違うアカウントで plan を打つと、どうなりますか</td></tr><tr><td>③</td><td>dev と stg で、違う値は何ですか。同じ値は何ですか</td></tr><tr><td>④</td><td><code>module "network"</code> に渡している値を3つ答えてください。モジュールから受け取って使っている値は何ですか</td></tr><tr><td>⑤</td><td>「stg の Web サーバーを <code>t3.small</code> にしてほしい」と頼まれました。stg の値のファイルを直して plan を打つと、どのリソースに、どの記号が付き、集計行はどうなると予想しますか。apply の前に、ほかにすることはありますか</td></tr><tr><td>⑥</td><td><code>-backend-config=backend.hcl</code> を付けずに <code>terraform init</code> を打つと、どうなりますか</td></tr></table></div><details class="hint"><summary>ヒント：①と⑥</summary><p>versions.tf の <code>backend "s3"</code> のブロックには、<code>bucket</code> がありません。足りない値は、どこに書かれているでしょうか。</p></details><details class="hint"><summary>ヒント：③</summary><p>stg.tfvars には <code>instance_type</code> がありますが、dev.tfvars にはありません。書かれていない変数は、variables.tf のどこから値を取るでしょうか。</p></details><details class="hint"><summary>ヒント：⑤</summary><p>インスタンスの種類の変更は、置き換えでしょうか、その場の変更でしょうか。README のチームの決まりも読みましょう。</p></details></section><section><h2 class="section-title">自己チェックポイント</h2><ul class="checklist"><li>4つの順番で、ファイルを読んだ</li><li>①〜⑥に、ファイル名と行を根拠にして答えた</li><li>⑤で、集計行を数字で予想した</li></ul></section></div>
+<script>
+function copyText(btn){
+  const box = btn.closest('.code-block, .prompt');
+  const code = box.querySelector('pre code');
+  const text = code.innerText.replace(/\n$/, '');
+  const done = () => { btn.textContent = 'コピーしました'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'コピー'; btn.classList.remove('copied'); }, 1800); };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done, () => fallback(text, done));
+  } else { fallback(text, done); }
+}
+function fallback(text, done){
+  const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+  document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } finally { document.body.removeChild(t); }
+}
+</script>
+</body>
+</html>

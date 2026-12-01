@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>演習3 直書きのコードを再利用できる形に直そう｜Terraform × AWS 入門</title>
+<style>
+  :root{
+    --navy:#1F3864; --navy-light:#2E5395; --accent:#F4B400; --bg:#F5F7FA;
+    --card:#FFFFFF; --border:#DDE3EC; --text:#26313F; --muted:#5B6B7C;
+    --hint-bg:#FFF8E1; --hint-border:#F0C244; --given-bg:#EEF3FA;
+    --code-bg:#1E2530; --code-text:#E8ECF1; --code-border:#333B47;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,メイリオ,Noto Sans CJK JP,Arial,sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.75; font-size:16px;
+  }
+  header.hero{
+    background:linear-gradient(135deg,var(--navy) 0%, var(--navy-light) 100%);
+    color:#fff; padding:36px 24px 30px;
+  }
+  header.hero .eyebrow{font-size:13px; letter-spacing:.08em; opacity:.8; margin-bottom:6px;}
+  header.hero h1{margin:0 0 10px; font-size:26px;}
+  header.hero p{margin:0; opacity:.92; font-size:14px;}
+  .wrap{max-width:920px; margin:0 auto; padding:0 20px 80px;}
+  .goal-box{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:20px 24px; margin-top:-20px; box-shadow:0 4px 14px rgba(31,56,100,.08);
+  }
+  .goal-box h2{font-size:15px; color:var(--navy); margin:0 0 8px;}
+  .goal-box ul{margin:0; padding-left:20px;}
+  section{margin-top:40px;}
+  h2.section-title{
+    font-size:20px; color:var(--navy); border-bottom:3px solid var(--navy);
+    padding-bottom:8px; margin-bottom:18px;
+  }
+  h3.sub-title{
+    font-size:16px; color:var(--navy-light); margin:26px 0 10px;
+    padding-left:10px; border-left:5px solid var(--navy-light);
+  }
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:20px 24px; margin-bottom:16px;
+  }
+  .given{background:var(--given-bg); border:1px solid #C9D9EF;}
+  .given .tag{
+    display:inline-block; background:var(--navy); color:#fff; font-size:11px;
+    padding:2px 10px; border-radius:12px; margin-bottom:10px;
+  }
+  .term{color:var(--navy); font-weight:700;}
+  table{border-collapse:collapse; width:100%; margin:10px 0 4px; font-size:14px;}
+  th,td{border:1px solid var(--border); padding:8px 10px; text-align:left;}
+  th{background:var(--navy); color:#fff; font-weight:600;}
+  tr:nth-child(even) td{background:#FAFBFD;}
+  .task-box{
+    background:#fff; border:1.5px solid var(--navy-light); border-radius:10px;
+    padding:20px 24px; margin:16px 0;
+  }
+  .task-box .task-label{
+    display:inline-block; background:var(--accent); color:#3A2A00; font-weight:700;
+    font-size:12px; padding:3px 12px; border-radius:12px; margin-bottom:10px;
+  }
+  .task-box .file-ref{
+    display:inline-block; background:#EAF1FB; color:var(--navy); font-size:13px;
+    padding:6px 12px; border-radius:6px; margin-top:6px; font-family:Consolas,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;
+  }
+  .os-tabs{display:flex; gap:10px; margin-bottom:14px;}
+  .os-tabs span{
+    background:var(--given-bg); border:1px solid #C9D9EF; color:var(--navy);
+    font-weight:700; font-size:13px; padding:5px 14px; border-radius:14px;
+  }
+  details.hint{
+    background:var(--hint-bg); border:1px solid var(--hint-border); border-radius:8px;
+    margin-top:12px; padding:2px 16px;
+  }
+  details.hint summary{
+    cursor:pointer; font-weight:700; color:#7A5B00; padding:10px 0; list-style:none;
+  }
+  details.hint summary::-webkit-details-marker{display:none;}
+  details.hint summary::before{content:"\1F4A1 "; }
+  details.hint[open] summary{border-bottom:1px solid var(--hint-border); margin-bottom:10px;}
+  details.hint p{margin:0 0 12px; font-size:14.5px;}
+  .note{font-size:13px; color:var(--muted);}
+  ol.steps{padding-left:22px;}
+  ol.steps li{margin-bottom:8px;}
+  .checklist{list-style:none; padding:0; margin:0;}
+  .checklist li{
+    padding:10px 14px; border:1px solid var(--border); border-radius:8px;
+    margin-bottom:8px; background:#fff;
+  }
+  .checklist li::before{content:"\2610 "; color:var(--navy-light); font-weight:700;}
+  .code-block .hl{color:#8FCAD2; font-weight:700;}
+  .code-block .cmt{color:#8B98A8;}
+
+  figure{margin:18px 0; text-align:center;}
+  figure svg{max-width:100%; height:auto; border:1px solid #D7E3E6; border-radius:8px; background:#fff;}
+  figcaption{font-size:13px; color:#5A6B75; margin-top:8px;}
+  code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace; background:#EEF3FA; padding:1px 5px; border-radius:4px;}
+
+  @media (max-width:640px){ table{font-size:12.5px;} th,td{padding:6px 7px;} }
+
+  /* ===== 折りたたみ（details.hint／details.faq）を「開ける」と分かるようにする（2026-09-25 ユーザー指摘・2-3 と同じ対策） ===== */
+  details.hint summary, details.faq summary{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  details.hint summary::after, details.faq summary::after{
+    content:"クリックして開く ▼"; margin-left:auto; white-space:nowrap;
+    font-size:12px; font-weight:700; color:#fff; background:#B07D00;
+    border-radius:12px; padding:3px 12px;
+  }
+  details.faq summary::after{background:#2E5395;}
+  details.hint[open] summary::after, details.faq[open] summary::after{content:"閉じる ▲"; background:#8A96A0;}
+  details.hint:not([open]):hover{box-shadow:0 2px 8px rgba(122,91,0,.25);}
+  details.faq:not([open]):hover{box-shadow:0 2px 8px rgba(31,56,100,.18);}
+  details.hint summary:hover, details.faq summary:hover{text-decoration:underline;}
+  details.hint summary:focus-visible, details.faq summary:focus-visible{outline:3px solid #1E7F8C; outline-offset:2px; border-radius:4px;}
+
+  /* ===== 演習1・2 で追加 ===== */
+  code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace; background:#EEF1F5; border:1px solid #DDE3EC;
+       border-radius:4px; padding:0 5px; font-size:.92em; word-break:break-all;}
+  .given code{background:#fff;}
+  ul{padding-left:22px;}
+:root{--navy:#1F3864;--navy-light:#2E5395;--accent:#F4B400;--bg:#F5F7FA;--card:#FFFFFF;--border:#DDE3EC;--text:#26313F;--muted:#5B6B7C;--hint-bg:#FFF8E1;--hint-border:#F0C244;--given-bg:#EEF3FA;--code-bg:#1E2530;--code-text:#E8ECF1;--code-border:#333B47;--danger:#B3261E;--danger-bg:#FDECEA;--ok:#1E7F4C;--ok-bg:#E8F5EE;--teal:#1E7F8C;--teal-bg:#EAF6F7}
+/* コードブロック */
+.code-block{margin:12px 0 16px;border-radius:8px;overflow:hidden;border:1px solid var(--code-border);background:var(--code-bg)}
+.code-head{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#2A323F;color:#C9D2DE;padding:6px 12px;font-size:12.5px;font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace}
+.code-head .label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.code-head .kind{font-family:"Meiryo",sans-serif;font-size:11px;background:#475569;color:#fff;border-radius:10px;padding:1px 8px}
+.code-head .kind.new{background:var(--teal)}
+.code-head .kind.edit{background:#8A5A00}
+.copy-btn{background:#475569;color:#fff;border:none;padding:3px 12px;border-radius:4px;font-size:12px;cursor:pointer;white-space:nowrap;font-family:"Meiryo",sans-serif}
+.copy-btn:hover{background:var(--teal)}
+.copy-btn.copied{background:var(--ok)}
+.code-block pre{margin:0;padding:12px 16px;overflow-x:auto;color:var(--code-text);font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;font-size:13.5px;line-height:1.7}
+.code-block pre code{background:none;padding:0;color:inherit;font-size:inherit;word-break:normal;white-space:pre}
+.code-block.numbered pre code{counter-reset:ln}
+.code-block.numbered .l{counter-increment:ln}
+.code-block.numbered .l::before{content:counter(ln);display:inline-block;width:2.2em;margin-right:1em;text-align:right;color:#6B7686;user-select:none}
+.code-block .cm{color:#8FB58F}
+.code-block.cmd{background:#0F172A}
+.code-block.out{background:#F3F4F6;border-color:var(--border)}
+.code-block.out .code-head{background:#E2E8F0;color:#475569}
+.code-block.out pre{color:#1F2937}
+.code-block.secret{border:2px solid var(--danger)}
+.code-block.secret .code-head{background:#5B1B17;color:#FDECEA}
+/* AI への指示の例 */
+.prompt{border:1px solid #BFD8DC;border-left:6px solid var(--teal);background:var(--teal-bg);border-radius:0 8px 8px 0;margin:12px 0 16px}
+.prompt .p-head{display:flex;justify-content:space-between;align-items:center;padding:8px 14px 0;font-size:13px;font-weight:700;color:var(--teal)}
+.prompt pre{margin:0;padding:6px 16px 14px;white-space:pre-wrap;font-family:"Meiryo","Hiragino Kaku Gothic ProN",sans-serif;font-size:14.5px;line-height:1.75;color:var(--text)}
+.prompt pre code{background:none;padding:0;font-family:inherit;font-size:inherit;word-break:normal}
+/* 補足 */
+.callout{border-left:5px solid var(--teal);background:var(--teal-bg);padding:10px 16px;margin:12px 0;border-radius:0 8px 8px 0;font-size:14.5px}
+.callout.warn2{border-color:#D97706;background:#FFFBEB}
+.callout.danger{border-color:var(--danger);background:var(--danger-bg)}
+.callout.ok{border-color:var(--ok);background:var(--ok-bg)}
+.callout .c-head{font-weight:700;font-size:13px;margin-bottom:2px;color:var(--teal)}
+.callout.warn2 .c-head{color:#92400E}
+.callout.danger .c-head{color:var(--danger)}
+.callout.ok .c-head{color:var(--ok)}
+.callout p{margin:.2em 0}
+.callout ul{margin:.3em 0;padding-left:20px}
+.read-list{list-style:none;padding:0;margin:8px 0}
+.read-list li{position:relative;padding:8px 12px 8px 44px;border-bottom:1px dashed var(--border);font-size:15px}
+.read-list li .num{position:absolute;left:6px;top:9px;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:26px}
+
+.tbl{overflow-x:auto}
+details.fold{background:#fff;border:1px solid var(--border);border-radius:8px;margin:10px 0}
+details.fold>summary{cursor:pointer;list-style:none;padding:10px 16px;font-weight:700;color:var(--navy);display:flex;justify-content:space-between;align-items:center;gap:10px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .open-badge{flex-shrink:0;font-size:12px;font-weight:700;background:var(--given-bg);color:var(--navy-light);border:1px solid #C9D9EF;border-radius:12px;padding:1px 10px}
+details.fold[open]>summary .open-badge{background:var(--navy-light);color:#fff}
+details.fold>.fold-body{padding:0 16px 12px}
+.os{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.os>div{min-width:0}
+.os>div>.os-name{font-size:13px;font-weight:700;color:var(--navy);margin:6px 0 -6px}
+code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;background:#EEF1F5;border:1px solid #DDE3EC;border-radius:4px;padding:0 5px;font-size:.92em;overflow-wrap:anywhere}
+.code-block pre code, .prompt pre code{border:none}
+.given code{background:#fff}
+ul{padding-left:22px}
+table{border-collapse:collapse;width:100%;margin:10px 0 4px;font-size:14px}
+th,td{border:1px solid #DDE3EC;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#1F3864;color:#fff;font-weight:600}
+.predict td:last-child{width:120px}
+.sev{display:inline-block;border-radius:10px;padding:0 9px;font-size:12px;font-weight:700;color:#fff}
+.sev.h{background:#B3261E}.sev.m{background:#B7791F}.sev.l{background:#5B6B7C}
+.prompt pre,.prompt pre code{font-family:"Meiryo","メイリオ","Noto Sans CJK JP",sans-serif}
+.copy-btn,.code-head .kind{font-family:"Meiryo","メイリオ","Noto Sans CJK JP",sans-serif}
+@media print{.copy-btn{display:none}details{display:block}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap" style="padding:0;"><div class="eyebrow">Terraform × AWS 入門　第6章　演習3</div><h1>演習3　直書きのコードを再利用できる形に直そう</h1><p>対象：第5章・第6章（講義「変数と出力」「繰り返しと環境の分け方」「state の操作」・第5章のハンズオン）　｜　所要時間の目安：25分　｜　費用：ほぼ0円（S3 バケット3つを数分）</p></div></header><div class="wrap"><div class="goal-box"><h2>この演習の目標</h2><ul><li>直書きの多いコードを、<b>変数・locals・for_each</b> を使う形に AI で直させられる</li><li>直した結果を、<b>plan で「追加・変更・削除がすべて0」</b>になるかで確かめられる</li><li><b>validation</b> で、誤った値が plan の最初（AWS に問い合わせる前）に弾かれることを確かめられる</li></ul></div><div class="warn"><h2>始める前に</h2><ul><li>この演習では、実際に S3 のバケットを3つ作ります。<b>最後に必ず destroy</b> して、一覧で残っていないことを確かめます。</li><li>plan に <b>destroy（削除）が1つでも出たら、apply しないで止まってください</b>。それが、この演習のいちばん大事な確かめどころです。</li></ul></div><section><h2 class="section-title">準備　直す前のコードで、バケットを作る</h2><p>配布物の <code>tfaws_ex3.zip</code> を CloudShell にアップロードし（右上の「アクション」→「ファイルのアップロード」）、展開して apply します。ログ・画像・バックアップ用のバケットを、それぞれ直書きで作るコードです。</p><div class="code-block numbered "><div class="code-head"><span class="label">tfaws_ex3/main.tf</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">provider "aws" {</span>
+<span class="l">  region = "ap-northeast-1"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket" "logs" {</span>
+<span class="l">  bucket_prefix = "tfaws-ex3-dev-logs-"</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Course = "tfaws"</span>
+<span class="l">    Env    = "dev"</span>
+<span class="l">    Name   = "tfaws-ex3-dev-logs"</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket_public_access_block" "logs" {</span>
+<span class="l">  bucket = aws_s3_bucket.logs.id</span>
+<span class="l"></span>
+<span class="l">  block_public_acls       = true</span>
+<span class="l">  block_public_policy     = true</span>
+<span class="l">  ignore_public_acls      = true</span>
+<span class="l">  restrict_public_buckets = true</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket" "images" {</span>
+<span class="l">  bucket_prefix = "tfaws-ex3-dev-images-"</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Course = "tfaws"</span>
+<span class="l">    Env    = "dev"</span>
+<span class="l">    Name   = "tfaws-ex3-dev-images"</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket_public_access_block" "images" {</span>
+<span class="l">  bucket = aws_s3_bucket.images.id</span>
+<span class="l"></span>
+<span class="l">  block_public_acls       = true</span>
+<span class="l">  block_public_policy     = true</span>
+<span class="l">  ignore_public_acls      = true</span>
+<span class="l">  restrict_public_buckets = true</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket" "backups" {</span>
+<span class="l">  bucket_prefix = "tfaws-ex3-dev-backups-"</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Course = "tfaws"</span>
+<span class="l">    Env    = "dev"</span>
+<span class="l">    Name   = "tfaws-ex3-dev-backups"</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket_public_access_block" "backups" {</span>
+<span class="l">  bucket = aws_s3_bucket.backups.id</span>
+<span class="l"></span>
+<span class="l">  block_public_acls       = true</span>
+<span class="l">  block_public_policy     = true</span>
+<span class="l">  ignore_public_acls      = true</span>
+<span class="l">  restrict_public_buckets = true</span>
+<span class="l">}</span></code></pre></div><div class="code-block  cmd"><div class="code-head"><span class="label">ターミナル</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>cd ~
+unzip -o tfaws_ex3.zip
+cd ~/tfaws_ex3
+terraform init
+terraform plan     # 6 to add を確かめる
+terraform apply    # yes</code></pre></div><p>同じ形の書き方が3回繰り返されています。環境（dev）の名前も、バケットの数だけ直書きされています。</p></section><section><h2 class="section-title">課題　AI に直させ、plan で確かめる</h2><div class="task-box"><span class="task-label">やること</span><ol class="steps"><li>AI に、下の「直したい形」を伝えて、コードを直させる</li><li>直したコードを CloudShell の <code>~/tfaws_ex3</code> に置く（<code>edit main.tf</code> で開いて書き換え、足すファイルも <code>edit ファイル名</code> で作って保存する）</li><li><code>terraform plan</code> を実行し、<b>「0 to add, 0 to change, 0 to destroy」</b>（または「No changes.」）になるかを確かめる</li><li>削除や置き換えが出たら、apply しないで原因を考え、直す</li><li>0 になったら apply し、もう一度 plan して「No changes.」を確かめる</li><li><code>terraform plan -var="env=prod"</code> を実行し、validation で弾かれることを確かめる</li></ol><p class="file-ref">配布物／tfaws_ex3（versions.tf・main.tf）</p><p class="note">※AI の出力は毎回違います。解説資料の解答例と違っていても、plan の結果が同じなら正解です。</p></div></section><section><h2 class="section-title">直したい形</h2><div class="tbl"><table><tr><th style="width:18%">項目</th><th>条件</th></tr><tr><td>環境の名前</td><td>変数 <code>env</code> にする。<code>dev</code> か <code>stg</code> だけを受け付ける validation を付ける。値は <code>terraform.tfvars</code> に <code>env = "dev"</code> と書く</td></tr><tr><td>共通の値</td><td>名前の頭（<code>tfaws-ex3-dev</code>）と共通のタグ（Course・Env）を <code>locals</code> にまとめる</td></tr><tr><td>繰り返し</td><td>3つのバケットと3つのパブリックアクセスのブロックを、<code>for_each</code> でそれぞれ1つのブロックにする（用途の一覧 logs・images・backups を使う）</td></tr><tr><td>変えないもの</td><td>バケットの名前の付け方（<code>tfaws-ex3-dev-logs-</code> など）・タグの中身・パブリックアクセスのブロックの設定。<b>今あるバケットは作り直さない</b></td></tr></table></div></section><section><h2 class="section-title">ヒント</h2><details class="hint"><summary>ヒント：plan に destroy が出た</summary><p>コードの書き方を変えると、リソースの<b>アドレス</b>（state の中の名前）が変わります。例えば <code>aws_s3_bucket.logs</code> は、for_each を使うと <code>aws_s3_bucket.this["logs"]</code> のような名前になります。Terraform は「古い名前のものを消し、新しい名前のものを作る」と判断します。</p><p>中身は同じものなので、<b>名前が変わっただけ</b>だと Terraform に伝えれば、作り直しにはなりません。その書き方が <code>moved</code> ブロックです（講義「state の操作」）。</p></details><details class="hint"><summary>ヒント：moved ブロックの形</summary><div class="code-block numbered "><div class="code-head"><span class="label">moved.tf（形の例）</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">moved {</span>
+<span class="l">  from = aws_s3_bucket.logs</span>
+<span class="l">  to   = aws_s3_bucket.this["logs"]</span>
+<span class="l">}</span></code></pre></div></details><details class="hint"><summary>ヒント：bucket_prefix</summary><p>バケットの名前の頭（<code>bucket_prefix</code>）が1文字でも変わると、置き換え（<code>-/+</code>）になります。<code>"${local.prefix}-${each.key}-"</code> のように組み立てて、今と同じ文字になるかを確かめます。</p></details></section><section><h2 class="section-title">後片付け</h2><div class="code-block  cmd"><div class="code-head"><span class="label">ターミナル</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>cd ~/tfaws_ex3
+terraform destroy    # yes
+aws s3 ls | grep tfaws-ex3    # 何も表示されなければ OK</code></pre></div><ul class="checklist"><li>destroy の最後が「Destroy complete! Resources: 6 destroyed.」</li><li>S3 の一覧に <code>tfaws-ex3-</code> で始まるバケットが残っていない</li></ul></section><section><h2 class="section-title">自己チェックポイント</h2><ul class="checklist"><li>plan に destroy が出たとき、apply しないで止まれた</li><li>直した後の plan が「0 to add, 0 to change, 0 to destroy」になった</li><li><code>env=prod</code> が validation で弾かれることを確かめた</li><li>バケットを destroy し、一覧で残っていないことを確かめた</li></ul></section></div>
+<script>
+function copyText(btn){
+  const box = btn.closest('.code-block, .prompt');
+  const code = box.querySelector('pre code');
+  const text = code.innerText.replace(/\n$/, '');
+  const done = () => { btn.textContent = 'コピーしました'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'コピー'; btn.classList.remove('copied'); }, 1800); };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done, () => fallback(text, done));
+  } else { fallback(text, done); }
+}
+function fallback(text, done){
+  const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+  document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } finally { document.body.removeChild(t); }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>バージョンと料金の最新情報｜Terraform × AWS 入門 〜Infrastructure as Code を手を動かして身につける〜 第0章</title>
+<style>
+  :root{
+    --navy:#0B3D5C; --navy-light:#1E7F8C; --accent:#E8622C; --bg:#F4F8F9;
+    --card:#FFFFFF; --border:#D7E3E6; --text:#1B2B33; --muted:#5A6B75;
+    --hint-bg:#FFF8E1; --hint-border:#F0C244; --given-bg:#EAF4F7;
+    --bad-bg:#FDEDEC; --bad-border:#E6B0AA; --bad-text:#943126;
+    --good-bg:#EAF3EE; --good-border:#6FA98A; --good-text:#1E6B44;
+    --quiz-border:#1E7F8C;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0; font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,メイリオ,Noto Sans CJK JP,Arial,sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.8; font-size:16px;
+  }
+  header.hero{
+    background:linear-gradient(135deg,var(--navy) 0%, var(--navy-light) 100%);
+    color:#fff; padding:40px 24px 32px;
+  }
+  header.hero .eyebrow{font-size:13px; letter-spacing:.08em; opacity:.85; margin-bottom:8px;}
+  header.hero h1{margin:0 0 12px; font-size:26px; line-height:1.45;}
+  header.hero p{margin:0; opacity:.92; font-size:14px;}
+  header.hero .meta-badges{margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;}
+  header.hero .meta-badges span{
+    background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.35);
+    border-radius:14px; padding:4px 12px; font-size:12.5px;
+  }
+  .wrap{max-width:900px; margin:0 auto; padding:0 20px 100px;}
+
+  .goal-box{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:24px 26px; margin-top:-24px; box-shadow:0 4px 14px rgba(11,61,92,.10);
+  }
+  .goal-box h2{font-size:16px; color:var(--navy); margin:0 0 10px;}
+  .goal-box p{margin:0 0 14px; font-size:14.5px; color:var(--muted);}
+  .goal-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px;}
+  .goal-list li{
+    display:flex; gap:10px; align-items:flex-start;
+    background:var(--bg); border:1px solid var(--border); border-radius:8px;
+    padding:10px 14px; font-size:14.5px;
+  }
+  .goal-list .num{
+    flex:none; width:22px; height:22px; border-radius:50%; background:var(--navy-light);
+    color:#fff; font-size:12.5px; font-weight:700; display:flex; align-items:center; justify-content:center;
+  }
+  .toc-inline{font-size:13.5px; color:var(--muted); margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);}
+  .toc-inline a{color:var(--navy-light); text-decoration:none; font-weight:600; margin-right:14px;}
+  .toc-inline a:hover{text-decoration:underline;}
+
+  section.chapter{margin-top:44px;}
+  h2.section-title{
+    font-size:21px; color:var(--navy); border-bottom:3px solid var(--navy);
+    padding-bottom:10px; margin:4px 0 18px; display:flex; justify-content:space-between;
+    align-items:flex-end; flex-wrap:wrap; gap:8px;
+  }
+  h2.section-title .time-badge{
+    font-size:12.5px; font-weight:600; color:#fff; background:var(--navy-light);
+    border-radius:12px; padding:3px 12px; white-space:nowrap;
+  }
+  h3.sub-title{
+    font-size:17px; color:var(--navy-light); margin:34px 0 12px;
+    padding-left:10px; border-left:5px solid var(--navy-light);
+  }
+  p{margin:0 0 14px;}
+  .lead{font-size:15px; color:var(--muted);}
+
+  .chapter-goal{
+    background:var(--given-bg); border:1px solid #BFE0E6; border-radius:10px;
+    padding:16px 22px; margin-bottom:22px;
+  }
+  .chapter-goal .tag{
+    display:inline-block; background:var(--navy); color:#fff; font-size:11px;
+    padding:2px 10px; border-radius:12px; margin-bottom:8px;
+  }
+  .chapter-goal ul{margin:0; padding-left:20px;}
+  .chapter-goal li{margin-bottom:4px; font-size:14.5px;}
+
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:20px 24px; margin-bottom:18px;
+  }
+  .given{background:var(--given-bg); border:1px solid #BFE0E6;}
+  .given .tag{
+    display:inline-block; background:var(--navy); color:#fff; font-size:11px;
+    padding:2px 10px; border-radius:12px; margin-bottom:10px;
+  }
+
+  .term{color:var(--navy); font-weight:700;}
+
+  table{border-collapse:collapse; width:100%; margin:10px 0 18px; font-size:14px;}
+  th,td{border:1px solid var(--border); padding:9px 11px; text-align:left; vertical-align:top;}
+  th{background:var(--navy); color:#fff; font-weight:600;}
+  tr:nth-child(even) td{background:#F6FAFB;}
+  table.mono td, table.mono th{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;}
+  td.center, th.center{text-align:center;}
+
+  details.hint{
+    background:var(--hint-bg); border:1px solid var(--hint-border); border-radius:8px;
+    margin-top:12px; padding:2px 16px;
+  }
+  details.hint summary{
+    cursor:pointer; font-weight:700; color:#7A5B00; padding:10px 0; list-style:none;
+  }
+  details.hint summary::-webkit-details-marker{display:none;}
+  details.hint summary::before{content:"\1F4A1 "; }
+  details.hint[open] summary{border-bottom:1px solid var(--hint-border); margin-bottom:10px;}
+  details.hint p{margin:0 0 12px; font-size:14.5px;}
+
+  figure{margin:20px 0; text-align:center;}
+  figure svg{max-width:100%; height:auto; border:1px solid var(--border); border-radius:8px; background:#fff;}
+  figcaption{font-size:13px; color:var(--muted); margin-top:8px;}
+  .note{font-size:13px; color:var(--muted);}
+
+  ul.plain{padding-left:20px;}
+  ul.plain li{margin-bottom:6px;}
+
+  /* ===== stat callouts (current-trend figures) ===== */
+  .stat-row{display:flex; gap:14px; flex-wrap:wrap; margin:16px 0 8px;}
+  .stat-card{
+    flex:1 1 240px; background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:16px 18px; border-top:4px solid var(--navy-light);
+  }
+  .stat-card .stat-num{font-size:30px; font-weight:700; color:var(--navy); font-family:Consolas,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;}
+  .stat-card .stat-label{font-size:13.5px; color:var(--text); font-weight:700; margin-top:2px;}
+  .stat-card .stat-src{font-size:11.5px; color:var(--muted); margin-top:6px;}
+  .asof-badge{
+    display:inline-block; background:#333B47; color:#fff; font-size:11.5px;
+    padding:2px 10px; border-radius:12px; margin-bottom:10px;
+  }
+
+  .chapter-summary{
+    background:var(--given-bg); border:1px solid #BFE0E6; border-radius:10px;
+    padding:18px 22px; margin-top:32px;
+  }
+  .chapter-summary h4{margin:0 0 8px; color:var(--navy); font-size:15px;}
+  .chapter-summary ul{margin:0; padding-left:20px;}
+  .chapter-summary li{font-size:14.5px; margin-bottom:4px;}
+
+  .quiz-section{margin-top:44px; background:#F7FAFB; border:1px solid var(--border); border-radius:12px; padding:24px 26px;}
+  .quiz-section > h3{margin-top:0;}
+  .quiz-card{
+    background:#fff; border:1px solid var(--border); border-left:5px solid var(--quiz-border);
+    border-radius:8px; padding:18px 20px; margin-bottom:16px;
+  }
+  .quiz-card .quiz-num{
+    display:inline-block; background:var(--navy); color:#fff; font-weight:700; font-size:12.5px;
+    border-radius:12px; padding:2px 12px; margin-bottom:8px;
+  }
+  .quiz-question{font-weight:700; margin:0 0 12px; font-size:15px;}
+  .quiz-choices{list-style:none; margin:0 0 12px; padding:0;}
+  .quiz-choices li{margin-bottom:6px;}
+  .quiz-choices label{
+    display:block; padding:8px 12px; border:1px solid var(--border); border-radius:6px;
+    font-size:14px; cursor:pointer;
+  }
+  .quiz-choices label:hover{background:var(--given-bg);}
+  .quiz-choices input{margin-right:8px;}
+  details.quiz-answer{
+    background:var(--hint-bg); border:1px solid var(--hint-border); border-radius:8px; padding:2px 14px;
+  }
+  details.quiz-answer summary{cursor:pointer; font-weight:700; color:#7A5B00; padding:9px 0; list-style:none;}
+  details.quiz-answer summary::-webkit-details-marker{display:none;}
+  details.quiz-answer summary::before{content:"\1F4DD ";}
+  details.quiz-answer[open] summary{border-bottom:1px solid var(--hint-border); margin-bottom:8px;}
+  details.quiz-answer p{margin:0 0 10px; font-size:14px;}
+  details.quiz-answer .correct{color:#1E6B44; font-weight:700;}
+
+  footer.page-footer{
+    text-align:center; color:var(--muted); font-size:12.5px; margin-top:60px; padding:20px 0;
+    border-top:1px solid var(--border);
+  }
+  @media (max-width:600px){
+    header.hero h1{font-size:22px;}
+    .wrap{padding:0 14px 80px;}
+    h2.section-title{font-size:19px;}
+    .stat-row{flex-direction:column;}
+  }
+
+table{border-collapse:collapse;width:100%;margin:10px 0 6px;font-size:14px}
+th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--navy);color:#fff;font-weight:600}
+.tbl{overflow-x:auto}
+code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;background:#EEF3F5;border-radius:4px;padding:0 4px;font-size:.92em;overflow-wrap:anywhere}
+.callout{border-left:5px solid var(--navy-light);background:#EAF4F7;padding:10px 16px;margin:12px 0;border-radius:0 8px 8px 0;font-size:14.5px}
+.callout.bad{border-color:var(--bad-text);background:var(--bad-bg)}
+.callout.good{border-color:var(--good-text);background:var(--good-bg)}
+.callout .c-head{font-weight:700;font-size:13px;margin-bottom:2px}
+.callout p{margin:.2em 0}.callout ul{margin:.3em 0;padding-left:20px}
+.checklist{list-style:none;padding:0;margin:8px 0}
+.checklist li{padding:9px 14px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;background:#fff;font-size:15px}
+.checklist li::before{content:"\2610 ";color:var(--navy-light);font-weight:700}
+.cmdline{background:#1E2530;color:#E8ECF1;padding:10px 14px;border-radius:8px;font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;font-size:13.5px;overflow-x:auto;white-space:pre}
+.cmdline .cl{display:block;color:#9FB3C8;font-size:11.5px;margin-bottom:4px}
+ol.src{font-size:13px;color:var(--muted);padding-left:22px}
+ol.src li{margin-bottom:4px;word-break:break-all}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap" style="padding:0;">
+<div class="eyebrow">Terraform × AWS 入門 〜Infrastructure as Code を手を動かして身につける〜　第0章　HTML教材</div>
+<h1>バージョンと料金の最新情報</h1>
+<p>このコースで使う Terraform と AWS プロバイダーのバージョン、CloudShell の決まり、作るものの料金の目安を、確認日つきでまとめています。</p>
+<div class="meta-badges"><span>想定読了時間：約5分</span><span>対象：すべての受講者</span><span>前提：なし</span></div>
+</div></header>
+<div class="wrap">
+<div class="goal-box" id="goal"><h2>この教材のゴール</h2><p>バージョンや料金の数字を、受講の途中で確かめられるようにします。</p><ul class="goal-list"><li><span class="num">1</span><span>このコースで使う Terraform と AWS プロバイダーのバージョンの書き方が分かる</span></li><li><span class="num">2</span><span>CloudShell のホームと /tmp の違いが分かる</span></li><li><span class="num">3</span><span>ハンズオンで作るものの料金の目安と、消し忘れの注意が分かる</span></li></ul><div class="toc-inline"><a href="#s1">1. 使い方</a><a href="#s2">2. バージョン</a><a href="#s3">3. CloudShell</a><a href="#s4">4. 無料プランと料金</a><a href="#s5">5. 会社のアカウント</a></div></div>
+<section class="chapter">
+<div class="asof-badge">2026年11月19日 時点の情報（確認日：2026-11-19）</div>
+<h3 class="sub-title" id="s1">1. このページの使い方</h3><p>講義とハンズオンの声では、バージョンや料金の数字を言いません。数字は変わることがあるので、このページにまとめて、<b>確認日</b>を付けています。受講の途中で、何度でも読み返してください。ここに出てくる言葉は、それぞれの章で説明します。</p><div class="callout "><div class="c-head">数字について</div><p>このページの数字は、確認日の時点の公式の情報です。受講するときは、下の「確認に使った公式情報」のページで、最新の数字を確かめてください。</p></div><h3 class="sub-title" id="s2">2. Terraform と AWS プロバイダーのバージョン</h3><div class="tbl"><table><tr><th style="width:30%">もの</th><th style="width:18%">確認日の最新</th><th>このコースの書き方</th></tr><tr><td>Terraform</td><td>1.17.2</td><td><code>required_version = "&gt;= 1.17.0"</code>（1.17.0 以上なら使える。1.18 以降も含む）</td></tr><tr><td>AWS プロバイダー（hashicorp/aws）</td><td>6.73.0</td><td><code>version = "~&gt; 6.0"</code>（6 系の中で新しいものを使い、7 系には上げない）</td></tr></table></div><p>準備のハンズオンでは、Terraform 1.17.2 を CloudShell の <code>~/bin</code> に入れます。1.17 系の新しい版が出ても、このコースのコードはそのまま動きます。プロバイダーは <code>terraform init</code> のときに、6 系の最新が入ります。動画と少し違う版が入っても、<code>.terraform.lock.hcl</code> に書かれた版がそのフォルダで使われます。</p><div class="callout good"><div class="c-head">画面の数字が違うとき</div><p>AWS プロバイダーは、ほぼ毎週新しい版が出ます。動画の画面の <code>Installed hashicorp/aws v6.xx.x</code> の数字が、自分の画面と違っていても問題ありません。</p></div><h3 class="sub-title" id="s3">3. CloudShell</h3><div class="tbl"><table><tr><th style="width:22%">項目</th><th>内容</th></tr><tr><td>料金</td><td>CloudShell そのものは無料。CloudShell から作ったリソース（S3・EC2 など）には、それぞれの料金がかかる</td></tr><tr><td>ホーム（<code>~</code>）</td><td>1 GB まで。閉じても残る。<b>リージョンごとに別</b>。120日使わないと消えることがある</td></tr><tr><td><code>/tmp</code></td><td>容量は大きいが、閉じると消える。このコースでは、プロバイダーの置き場所（<code>TF_PLUGIN_CACHE_DIR</code>）に使う</td></tr><tr><td>エディター</td><td><code>edit ファイル名</code> で、ブラウザーの中のエディターが開く（2026年8月に入った機能）。保存は Ctrl+S</td></tr><tr><td>権限</td><td>サインインしているユーザーの権限で動く。アクセスキーは作らない</td></tr></table></div><h3 class="sub-title" id="s4">4. 無料プランと料金</h3><p>2025年7月15日より後に作った AWS アカウントは、<b>無料プラン</b>を選べます。最初に 100 USD のクレジットがもらえ、決められた操作をすると、さらに最大 100 USD もらえます（合わせて最大 200 USD）。無料プランは、作ってから<b>6か月</b>か、クレジットを使い切るまでです。無料プランの間は、有料プランに切り替えない限り請求されません。</p><p>このコースで作るものと、東京リージョン（ap-northeast-1）の料金の目安です。<b>ハンズオンの終わりに必ず destroy する</b>ので、どのハンズオンも、料金はほぼ 0 円か、クレジットの範囲の数円です。</p><div class="tbl"><table><tr><th style="width:24%">作るもの</th><th style="width:16%">使う章</th><th style="width:26%">料金の目安（確認日・税別）</th><th>メモ</th></tr><tr><td>S3 のバケット</td><td>第1〜3章・第6〜8章</td><td>保存した量 1 GB あたり月 0.025 USD（標準）</td><td>空のバケットや数 KB のファイルなら、ほぼ 0 円</td></tr><tr><td>EC2 t3.micro</td><td>第4・5章・第8章</td><td>1時間あたり 0.0136 USD（Linux・オンデマンド）</td><td>無料プランで使える種類。ハンズオンでは数分〜数十分で消す</td></tr><tr><td>パブリック IPv4 アドレス</td><td>第4・5章・第8章</td><td>1つ 1時間あたり 0.005 USD</td><td>インスタンスにパブリック IP が付いている間かかる</td></tr><tr><td>VPC・サブネット・ルートテーブル・セキュリティグループ</td><td>第4・5・7・8章</td><td>無料</td><td>置いておくだけでは料金はかからない</td></tr><tr><td>NAT ゲートウェイ（<b>このコースでは作らない</b>）</td><td>─</td><td>1時間あたり 0.062 USD ＋ 処理した量 1 GB あたり 0.062 USD</td><td>置いておくだけで1か月 約45 USD。AI が書いたコードに入っていたら、apply の前に止める</td></tr></table></div><div class="callout "><div class="c-head">料金の通貨</div><p>料金は USD で決まります。日本の住所で請求される場合は、消費税がかかります。円での金額は、為替で変わります。</p></div><div class="callout bad"><div class="c-head">消し忘れに気をつける</div><p>destroy を忘れると、EC2 とパブリック IPv4 の料金がかかり続けます。各章のハンズオンの最後と、第9章の総点検で、残っていないことを確かめます。予算アラート（HTML教材「始める前の準備」）も設定しておきましょう。</p></div><h3 class="sub-title" id="s5">5. 会社のアカウントで受講する場合</h3><p>会社のアカウントでは、無料プランのクレジットはありません。料金は会社に請求されます。作ってよいもの・請求の行き先・予算の決まりを、先に管理者に確かめてください（HTML教材「始める前の準備」の「6. 会社のアカウントで受講する場合」）。</p>
+<div class="chapter-summary"><h4>この教材のまとめ</h4><ul><li>バージョンと料金の数字は、このページにまとめている。最新は公式の情報で確かめる</li><li>このコースは Terraform 1.17.0 以上（>= 1.17.0）と AWS プロバイダー 6 系（~> 6.0）で書く</li><li>CloudShell は無料。ホームは閉じても残り、/tmp は閉じると消える</li><li>ハンズオンの終わりに必ず destroy すれば、料金はほぼ 0 円かクレジットの範囲</li><li>NAT ゲートウェイは置いておくだけで料金がかかるので、このコースでは作らない</li></ul></div>
+
+<h3 class="sub-title">確認に使った公式情報（2026-11-19 確認）</h3><ol class="src"><li>Terraform のダウンロード（最新の版）: <a href="https://developer.hashicorp.com/terraform/install" target="_blank" rel="noopener">https://developer.hashicorp.com/terraform/install</a></li><li>AWS プロバイダー（Terraform Registry）: <a href="https://registry.terraform.io/providers/hashicorp/aws/latest" target="_blank" rel="noopener">https://registry.terraform.io/providers/hashicorp/aws/latest</a></li><li>AWS 無料利用枠: <a href="https://aws.amazon.com/jp/free/" target="_blank" rel="noopener">https://aws.amazon.com/jp/free/</a></li><li>AWS CloudShell の料金: <a href="https://aws.amazon.com/jp/cloudshell/pricing/" target="_blank" rel="noopener">https://aws.amazon.com/jp/cloudshell/pricing/</a></li><li>AWS CloudShell のサービスクォータと制限: <a href="https://docs.aws.amazon.com/ja_jp/cloudshell/latest/userguide/limits.html" target="_blank" rel="noopener">https://docs.aws.amazon.com/ja_jp/cloudshell/latest/userguide/limits.html</a></li><li>Amazon S3 の料金: <a href="https://aws.amazon.com/jp/s3/pricing/" target="_blank" rel="noopener">https://aws.amazon.com/jp/s3/pricing/</a></li><li>Amazon EC2 オンデマンド料金: <a href="https://aws.amazon.com/jp/ec2/pricing/on-demand/" target="_blank" rel="noopener">https://aws.amazon.com/jp/ec2/pricing/on-demand/</a></li><li>Amazon VPC の料金（NAT ゲートウェイ・パブリック IPv4 アドレス）: <a href="https://aws.amazon.com/jp/vpc/pricing/" target="_blank" rel="noopener">https://aws.amazon.com/jp/vpc/pricing/</a></li></ol>
+</section>
+</div>
+<footer class="page-footer">Terraform × AWS 入門 〜Infrastructure as Code を手を動かして身につける〜　第0章　HTML教材　バージョンと料金の最新情報　／　確認日：2026-11-19。料金・無料枠・規約・ライセンスは変わることがあります。必ず公式の情報で最新の内容を確認してください。</footer>
+</body>
+</html>

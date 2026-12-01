@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>演習5 解説資料｜Terraform × AWS 入門</title>
+<style>
+  :root{
+    --navy:#1F3864; --navy-light:#2E5395; --accent:#F4B400; --bg:#F5F7FA;
+    --card:#FFFFFF; --border:#DDE3EC; --text:#26313F; --muted:#5B6B7C;
+    --exp-bg:#EAF3EE; --exp-border:#6FA98A; --given-bg:#EEF3FA;
+    --code-bg:#1E2530; --code-text:#E8ECF1; --code-border:#333B47;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,メイリオ,Noto Sans CJK JP,Arial,sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.75; font-size:16px;
+  }
+  header.hero{
+    background:linear-gradient(135deg,#33484F 0%, #4C6B72 100%);
+    color:#fff; padding:36px 24px 30px;
+  }
+  header.hero .eyebrow{font-size:13px; letter-spacing:.08em; opacity:.8; margin-bottom:6px;}
+  header.hero h1{margin:0 0 10px; font-size:26px;}
+  header.hero p{margin:0; opacity:.92; font-size:14px;}
+  .wrap{max-width:920px; margin:0 auto; padding:0 20px 80px;}
+  .goal-box{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:20px 24px; margin-top:-20px; box-shadow:0 4px 14px rgba(31,56,100,.08);
+  }
+  section{margin-top:40px;}
+  h2.section-title{
+    font-size:20px; color:var(--navy); border-bottom:3px solid var(--navy);
+    padding-bottom:8px; margin-bottom:18px;
+  }
+  h3.sub-title{
+    font-size:16px; color:var(--navy-light); margin:26px 0 10px;
+    padding-left:10px; border-left:5px solid var(--navy-light);
+  }
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:20px 24px; margin-bottom:16px;
+  }
+  .term{color:var(--navy); font-weight:700;}
+  table{border-collapse:collapse; width:100%; margin:10px 0 4px; font-size:13.5px;}
+  th,td{border:1px solid var(--border); padding:7px 9px; text-align:left;}
+  th{background:var(--navy); color:#fff; font-weight:600;}
+  tr:nth-child(even) td{background:#FAFBFD;}
+  .explain{
+    background:var(--exp-bg); border:1px solid var(--exp-border); border-radius:8px;
+    padding:14px 18px; margin-top:12px;
+  }
+  .explain .explain-label{
+    display:inline-block; color:#2C6E49; font-weight:700; font-size:13px; margin-bottom:6px;
+  }
+  .explain p{margin:6px 0; font-size:14.5px;}
+  .note{font-size:13px; color:var(--muted);}
+  .code-block .hl{color:#8FCAD2; font-weight:700;}
+  .code-block .dim{color:#8B98A8;}
+  ul.checklist-review{list-style:none; padding:0; margin:0;}
+  ul.checklist-review li{
+    background:#fff; border:1px solid var(--border); border-radius:8px;
+    padding:12px 16px; margin-bottom:10px;
+  }
+  ul.checklist-review li strong{color:var(--navy);}
+  details.faq{
+    background:#fff; border:1px solid var(--border); border-radius:8px;
+    margin-bottom:10px; padding:2px 16px;
+  }
+  details.faq summary{cursor:pointer; font-weight:700; color:var(--navy); padding:12px 0; list-style:none;}
+  details.faq summary::-webkit-details-marker{display:none;}
+  details.faq summary::before{content:"Q. ";}
+  details.faq[open] summary{border-bottom:1px solid var(--border); margin-bottom:10px;}
+  details.faq p{margin:0 0 12px; font-size:14.5px;}
+
+  figure{margin:18px 0; text-align:center;}
+  figure svg{max-width:100%; height:auto; border:1px solid #D7E3E6; border-radius:8px; background:#fff;}
+  figcaption{font-size:13px; color:#5A6B75; margin-top:8px;}
+  code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace; background:#EEF3FA; padding:1px 5px; border-radius:4px;}
+
+  @media (max-width:640px){ table{font-size:12.5px;} th,td{padding:6px 7px;} }
+
+  /* ===== 折りたたみ（details.hint／details.faq）を「開ける」と分かるようにする（2026-09-25 ユーザー指摘・2-3 と同じ対策） ===== */
+  details.hint summary, details.faq summary{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  details.hint summary::after, details.faq summary::after{
+    content:"クリックして開く ▼"; margin-left:auto; white-space:nowrap;
+    font-size:12px; font-weight:700; color:#fff; background:#B07D00;
+    border-radius:12px; padding:3px 12px;
+  }
+  details.faq summary::after{background:#2E5395;}
+  details.hint[open] summary::after, details.faq[open] summary::after{content:"閉じる ▲"; background:#8A96A0;}
+  details.hint:not([open]):hover{box-shadow:0 2px 8px rgba(122,91,0,.25);}
+  details.faq:not([open]):hover{box-shadow:0 2px 8px rgba(31,56,100,.18);}
+  details.hint summary:hover, details.faq summary:hover{text-decoration:underline;}
+  details.hint summary:focus-visible, details.faq summary:focus-visible{outline:3px solid #1E7F8C; outline-offset:2px; border-radius:4px;}
+
+  /* ===== 演習1・2 で追加 ===== */
+  code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace; background:#EEF1F5; border:1px solid #DDE3EC;
+       border-radius:4px; padding:0 5px; font-size:.92em; word-break:break-all;}
+  .given code{background:#fff;}
+  ul{padding-left:22px;}
+:root{--navy:#1F3864;--navy-light:#2E5395;--accent:#F4B400;--bg:#F5F7FA;--card:#FFFFFF;--border:#DDE3EC;--text:#26313F;--muted:#5B6B7C;--hint-bg:#FFF8E1;--hint-border:#F0C244;--given-bg:#EEF3FA;--code-bg:#1E2530;--code-text:#E8ECF1;--code-border:#333B47;--danger:#B3261E;--danger-bg:#FDECEA;--ok:#1E7F4C;--ok-bg:#E8F5EE;--teal:#1E7F8C;--teal-bg:#EAF6F7}
+/* コードブロック */
+.code-block{margin:12px 0 16px;border-radius:8px;overflow:hidden;border:1px solid var(--code-border);background:var(--code-bg)}
+.code-head{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#2A323F;color:#C9D2DE;padding:6px 12px;font-size:12.5px;font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace}
+.code-head .label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.code-head .kind{font-family:"Meiryo",sans-serif;font-size:11px;background:#475569;color:#fff;border-radius:10px;padding:1px 8px}
+.code-head .kind.new{background:var(--teal)}
+.code-head .kind.edit{background:#8A5A00}
+.copy-btn{background:#475569;color:#fff;border:none;padding:3px 12px;border-radius:4px;font-size:12px;cursor:pointer;white-space:nowrap;font-family:"Meiryo",sans-serif}
+.copy-btn:hover{background:var(--teal)}
+.copy-btn.copied{background:var(--ok)}
+.code-block pre{margin:0;padding:12px 16px;overflow-x:auto;color:var(--code-text);font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;font-size:13.5px;line-height:1.7}
+.code-block pre code{background:none;padding:0;color:inherit;font-size:inherit;word-break:normal;white-space:pre}
+.code-block.numbered pre code{counter-reset:ln}
+.code-block.numbered .l{counter-increment:ln}
+.code-block.numbered .l::before{content:counter(ln);display:inline-block;width:2.2em;margin-right:1em;text-align:right;color:#6B7686;user-select:none}
+.code-block .cm{color:#8FB58F}
+.code-block.cmd{background:#0F172A}
+.code-block.out{background:#F3F4F6;border-color:var(--border)}
+.code-block.out .code-head{background:#E2E8F0;color:#475569}
+.code-block.out pre{color:#1F2937}
+.code-block.secret{border:2px solid var(--danger)}
+.code-block.secret .code-head{background:#5B1B17;color:#FDECEA}
+/* AI への指示の例 */
+.prompt{border:1px solid #BFD8DC;border-left:6px solid var(--teal);background:var(--teal-bg);border-radius:0 8px 8px 0;margin:12px 0 16px}
+.prompt .p-head{display:flex;justify-content:space-between;align-items:center;padding:8px 14px 0;font-size:13px;font-weight:700;color:var(--teal)}
+.prompt pre{margin:0;padding:6px 16px 14px;white-space:pre-wrap;font-family:"Meiryo","Hiragino Kaku Gothic ProN",sans-serif;font-size:14.5px;line-height:1.75;color:var(--text)}
+.prompt pre code{background:none;padding:0;font-family:inherit;font-size:inherit;word-break:normal}
+/* 補足 */
+.callout{border-left:5px solid var(--teal);background:var(--teal-bg);padding:10px 16px;margin:12px 0;border-radius:0 8px 8px 0;font-size:14.5px}
+.callout.warn2{border-color:#D97706;background:#FFFBEB}
+.callout.danger{border-color:var(--danger);background:var(--danger-bg)}
+.callout.ok{border-color:var(--ok);background:var(--ok-bg)}
+.callout .c-head{font-weight:700;font-size:13px;margin-bottom:2px;color:var(--teal)}
+.callout.warn2 .c-head{color:#92400E}
+.callout.danger .c-head{color:var(--danger)}
+.callout.ok .c-head{color:var(--ok)}
+.callout p{margin:.2em 0}
+.callout ul{margin:.3em 0;padding-left:20px}
+.read-list{list-style:none;padding:0;margin:8px 0}
+.read-list li{position:relative;padding:8px 12px 8px 44px;border-bottom:1px dashed var(--border);font-size:15px}
+.read-list li .num{position:absolute;left:6px;top:9px;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:26px}
+
+.tbl{overflow-x:auto}
+details.fold{background:#fff;border:1px solid var(--border);border-radius:8px;margin:10px 0}
+details.fold>summary{cursor:pointer;list-style:none;padding:10px 16px;font-weight:700;color:var(--navy);display:flex;justify-content:space-between;align-items:center;gap:10px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .open-badge{flex-shrink:0;font-size:12px;font-weight:700;background:var(--given-bg);color:var(--navy-light);border:1px solid #C9D9EF;border-radius:12px;padding:1px 10px}
+details.fold[open]>summary .open-badge{background:var(--navy-light);color:#fff}
+details.fold>.fold-body{padding:0 16px 12px}
+.os{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.os>div{min-width:0}
+.os>div>.os-name{font-size:13px;font-weight:700;color:var(--navy);margin:6px 0 -6px}
+code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;background:#EEF1F5;border:1px solid #DDE3EC;border-radius:4px;padding:0 5px;font-size:.92em;overflow-wrap:anywhere}
+.code-block pre code, .prompt pre code{border:none}
+.given code{background:#fff}
+ul{padding-left:22px}
+table{border-collapse:collapse;width:100%;margin:10px 0 4px;font-size:14px}
+th,td{border:1px solid #DDE3EC;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#1F3864;color:#fff;font-weight:600}
+.predict td:last-child{width:120px}
+.sev{display:inline-block;border-radius:10px;padding:0 9px;font-size:12px;font-weight:700;color:#fff}
+.sev.h{background:#B3261E}.sev.m{background:#B7791F}.sev.l{background:#5B6B7C}
+.prompt pre,.prompt pre code{font-family:"Meiryo","メイリオ","Noto Sans CJK JP",sans-serif}
+.copy-btn,.code-head .kind{font-family:"Meiryo","メイリオ","Noto Sans CJK JP",sans-serif}
+@media print{.copy-btn{display:none}details{display:block}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap" style="padding:0;"><div class="eyebrow">Terraform × AWS 入門　第8章　演習5</div><h1>演習5　解説資料（答えと考え方）</h1><p>自分の答えと、根拠にしたファイルを見比べてください</p></div></header><div class="wrap"><div class="goal-box"><p style="margin:0;">初めてのリポジトリでも、<b>決まった順番</b>で読めば、作る先・state の置き場所・環境の違いが分かります。手を入れる前には、何も書き換えずに plan を打ち、<b>変更なし</b>を確かめます。</p></div><section><h2 class="section-title">答え</h2><div class="tbl"><table><tr><th style="width:5%"></th><th style="width:60%">答え</th><th>根拠</th></tr><tr><td>①</td><td>S3 のバケット <code>tfaws-team-state-111122223333</code> の中の <code>team-infra/terraform.tfstate</code>。ロックは <code>use_lockfile = true</code> で、同じバケットの中のロック用のファイルを使う。workspace を使うので、dev や stg の state は、名前に workspace の名前が入った別の置き場所に分かれる</td><td>versions.tf の <code>backend "s3"</code>（key・region・use_lockfile）と backend.hcl（bucket）</td></tr><tr><td>②</td><td>アカウント <code>111122223333</code> の東京リージョン（<code>ap-northeast-1</code>）。違うアカウントで plan を打つと、<code>allowed_account_ids</code> によって予告を作る前にエラーで止まり、実環境は変わらない</td><td>provider.tf（講義「会社のアカウントで打つ前に」）</td></tr><tr><td>③</td><td>違う値：<code>env</code>（dev／stg）・<code>vpc_cidr</code>（10.10.0.0/16／10.20.0.0/16）・<code>subnet_cidr</code>（10.10.1.0/24／10.20.1.0/24）。同じ値：<code>instance_type</code>。dev は書いていないので、variables.tf の <code>default</code> の t3.micro になる。stg は t3.micro と書いてある</td><td>envs/dev.tfvars・envs/stg.tfvars・variables.tf（講義「変数と出力」）</td></tr><tr><td>④</td><td>渡している値：<code>name</code>（team-dev など）・<code>vpc_cidr</code>・<code>subnet_cidr</code>。受け取っている値：<code>module.network.vpc_id</code>（セキュリティグループ）と <code>module.network.subnet_id</code>（インスタンス）。outputs.tf でも vpc_id を出している</td><td>main.tf の <code>module "network"</code>・modules/network/outputs.tf（講義「チームのリポジトリを読む順番」）</td></tr><tr><td>⑤</td><td><code>aws_instance.web</code> に <code>~</code>（その場の変更）が付き、<code>instance_type = "t3.micro" -&gt; "t3.small"</code> の行が出る。集計行は <b>0 to add, 1 to change, 0 to destroy</b>。apply の前に、README の決まりのとおり<b>料金が変わるのでチームに相談する</b>。また、手を入れる前に、何も書き換えずに打った plan が変更なしであることを確かめておく</td><td>README.md のチームの決まり・envs/stg.tfvars（講義「plan の読み方」「チームのリポジトリを読む順番」）</td></tr><tr><td>⑥</td><td>backend に必要な <code>bucket</code> が足りないので、init の途中でバケットの名前を聞かれる（<code>bucket</code>・<code>Enter a value:</code>）。入力を止めて打つと、<code>Error: Missing Required Value</code> で止まる。チームの決めたファイルを <code>-backend-config</code> で渡すのが正しい</td><td>versions.tf・backend.hcl・README の使い方の2（講義「チームのリポジトリを読む順番」）</td></tr></table></div><details class="fold"><summary><span>⑥ の実際の表示（入力を止めて打ったとき）</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><div class="code-block out"><div class="code-head"><span class="label">terraform init -input=false</span></div><pre><code>Error: Missing Required Value
+
+  on versions.tf line 11, in terraform:
+  11:   backend "s3" {
+
+The attribute "bucket" is required by the backend.</code></pre></div></div></details><div class="explain"><span class="explain-label">解説</span><p>backend のブロックに一部だけを書き、残り（ここではバケットの名前）を別のファイルに書くのは、アカウントや環境ごとに置き場所を変えやすくするためです。コードを読むときは、<b>backend のブロックに足りない値がどこにあるか</b>を、README と一緒に確かめます。</p><p>⑤ のように「1か所だけ」の依頼でも、料金が変わる変更や、置き換え（<code>-/+</code>）になる変更は、apply の前にチームに確かめます。plan で記号と集計行を読めば、apply の前に気づけます。</p></div></section><section><h2 class="section-title">よくある質問</h2><details class="faq"><summary>モジュールの中のリソースは、plan でどう表示されますか？</summary><p><code>module.network.aws_vpc.this</code> のように、頭に <code>module.</code> とモジュールの名前が付いて表示されます。どのファイルに書かれているかは、この名前から探せます。</p></details><details class="faq"><summary>dev.tfvars にも instance_type を書いたほうがよいですか？</summary><p>チームの決まりによります。既定の値に任せると短く書けますが、stg と並べて読んだときに違いが分かりにくくなります。迷ったら、チームの書き方に合わせます。</p></details></section><section><h2 class="section-title">自己チェックの振り返り</h2><ul class="checklist-review"><li>state の置き場所を、2つのファイルを合わせて答えられましたか</li><li>dev と stg の違いを、既定の値まで含めて答えられましたか</li><li>⑤で、apply の前にチームに相談すると答えられましたか</li></ul></section></div>
+<script>
+function copyText(btn){
+  const box = btn.closest('.code-block, .prompt');
+  const code = box.querySelector('pre code');
+  const text = code.innerText.replace(/\n$/, '');
+  const done = () => { btn.textContent = 'コピーしました'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'コピー'; btn.classList.remove('copied'); }, 1800); };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done, () => fallback(text, done));
+  } else { fallback(text, done); }
+}
+function fallback(text, done){
+  const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+  document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } finally { document.body.removeChild(t); }
+}
+</script>
+</body>
+</html>

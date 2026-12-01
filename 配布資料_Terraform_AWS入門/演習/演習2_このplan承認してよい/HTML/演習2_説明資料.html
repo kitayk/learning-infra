@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>演習2 この plan、承認してよい？｜Terraform × AWS 入門</title>
+<style>
+  :root{
+    --navy:#1F3864; --navy-light:#2E5395; --accent:#F4B400; --bg:#F5F7FA;
+    --card:#FFFFFF; --border:#DDE3EC; --text:#26313F; --muted:#5B6B7C;
+    --hint-bg:#FFF8E1; --hint-border:#F0C244; --given-bg:#EEF3FA;
+    --code-bg:#1E2530; --code-text:#E8ECF1; --code-border:#333B47;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,メイリオ,Noto Sans CJK JP,Arial,sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.75; font-size:16px;
+  }
+  header.hero{
+    background:linear-gradient(135deg,var(--navy) 0%, var(--navy-light) 100%);
+    color:#fff; padding:36px 24px 30px;
+  }
+  header.hero .eyebrow{font-size:13px; letter-spacing:.08em; opacity:.8; margin-bottom:6px;}
+  header.hero h1{margin:0 0 10px; font-size:26px;}
+  header.hero p{margin:0; opacity:.92; font-size:14px;}
+  .wrap{max-width:920px; margin:0 auto; padding:0 20px 80px;}
+  .goal-box{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:20px 24px; margin-top:-20px; box-shadow:0 4px 14px rgba(31,56,100,.08);
+  }
+  .goal-box h2{font-size:15px; color:var(--navy); margin:0 0 8px;}
+  .goal-box ul{margin:0; padding-left:20px;}
+  section{margin-top:40px;}
+  h2.section-title{
+    font-size:20px; color:var(--navy); border-bottom:3px solid var(--navy);
+    padding-bottom:8px; margin-bottom:18px;
+  }
+  h3.sub-title{
+    font-size:16px; color:var(--navy-light); margin:26px 0 10px;
+    padding-left:10px; border-left:5px solid var(--navy-light);
+  }
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:20px 24px; margin-bottom:16px;
+  }
+  .given{background:var(--given-bg); border:1px solid #C9D9EF;}
+  .given .tag{
+    display:inline-block; background:var(--navy); color:#fff; font-size:11px;
+    padding:2px 10px; border-radius:12px; margin-bottom:10px;
+  }
+  .term{color:var(--navy); font-weight:700;}
+  table{border-collapse:collapse; width:100%; margin:10px 0 4px; font-size:14px;}
+  th,td{border:1px solid var(--border); padding:8px 10px; text-align:left;}
+  th{background:var(--navy); color:#fff; font-weight:600;}
+  tr:nth-child(even) td{background:#FAFBFD;}
+  .task-box{
+    background:#fff; border:1.5px solid var(--navy-light); border-radius:10px;
+    padding:20px 24px; margin:16px 0;
+  }
+  .task-box .task-label{
+    display:inline-block; background:var(--accent); color:#3A2A00; font-weight:700;
+    font-size:12px; padding:3px 12px; border-radius:12px; margin-bottom:10px;
+  }
+  .task-box .file-ref{
+    display:inline-block; background:#EAF1FB; color:var(--navy); font-size:13px;
+    padding:6px 12px; border-radius:6px; margin-top:6px; font-family:Consolas,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;
+  }
+  .os-tabs{display:flex; gap:10px; margin-bottom:14px;}
+  .os-tabs span{
+    background:var(--given-bg); border:1px solid #C9D9EF; color:var(--navy);
+    font-weight:700; font-size:13px; padding:5px 14px; border-radius:14px;
+  }
+  details.hint{
+    background:var(--hint-bg); border:1px solid var(--hint-border); border-radius:8px;
+    margin-top:12px; padding:2px 16px;
+  }
+  details.hint summary{
+    cursor:pointer; font-weight:700; color:#7A5B00; padding:10px 0; list-style:none;
+  }
+  details.hint summary::-webkit-details-marker{display:none;}
+  details.hint summary::before{content:"\1F4A1 "; }
+  details.hint[open] summary{border-bottom:1px solid var(--hint-border); margin-bottom:10px;}
+  details.hint p{margin:0 0 12px; font-size:14.5px;}
+  .note{font-size:13px; color:var(--muted);}
+  ol.steps{padding-left:22px;}
+  ol.steps li{margin-bottom:8px;}
+  .checklist{list-style:none; padding:0; margin:0;}
+  .checklist li{
+    padding:10px 14px; border:1px solid var(--border); border-radius:8px;
+    margin-bottom:8px; background:#fff;
+  }
+  .checklist li::before{content:"\2610 "; color:var(--navy-light); font-weight:700;}
+  .code-block .hl{color:#8FCAD2; font-weight:700;}
+  .code-block .cmt{color:#8B98A8;}
+
+  figure{margin:18px 0; text-align:center;}
+  figure svg{max-width:100%; height:auto; border:1px solid #D7E3E6; border-radius:8px; background:#fff;}
+  figcaption{font-size:13px; color:#5A6B75; margin-top:8px;}
+  code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace; background:#EEF3FA; padding:1px 5px; border-radius:4px;}
+
+  @media (max-width:640px){ table{font-size:12.5px;} th,td{padding:6px 7px;} }
+
+  /* ===== 折りたたみ（details.hint／details.faq）を「開ける」と分かるようにする（2026-09-25 ユーザー指摘・2-3 と同じ対策） ===== */
+  details.hint summary, details.faq summary{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  details.hint summary::after, details.faq summary::after{
+    content:"クリックして開く ▼"; margin-left:auto; white-space:nowrap;
+    font-size:12px; font-weight:700; color:#fff; background:#B07D00;
+    border-radius:12px; padding:3px 12px;
+  }
+  details.faq summary::after{background:#2E5395;}
+  details.hint[open] summary::after, details.faq[open] summary::after{content:"閉じる ▲"; background:#8A96A0;}
+  details.hint:not([open]):hover{box-shadow:0 2px 8px rgba(122,91,0,.25);}
+  details.faq:not([open]):hover{box-shadow:0 2px 8px rgba(31,56,100,.18);}
+  details.hint summary:hover, details.faq summary:hover{text-decoration:underline;}
+  details.hint summary:focus-visible, details.faq summary:focus-visible{outline:3px solid #1E7F8C; outline-offset:2px; border-radius:4px;}
+
+  /* ===== 演習1・2 で追加 ===== */
+  code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace; background:#EEF1F5; border:1px solid #DDE3EC;
+       border-radius:4px; padding:0 5px; font-size:.92em; word-break:break-all;}
+  .given code{background:#fff;}
+  ul{padding-left:22px;}
+:root{--navy:#1F3864;--navy-light:#2E5395;--accent:#F4B400;--bg:#F5F7FA;--card:#FFFFFF;--border:#DDE3EC;--text:#26313F;--muted:#5B6B7C;--hint-bg:#FFF8E1;--hint-border:#F0C244;--given-bg:#EEF3FA;--code-bg:#1E2530;--code-text:#E8ECF1;--code-border:#333B47;--danger:#B3261E;--danger-bg:#FDECEA;--ok:#1E7F4C;--ok-bg:#E8F5EE;--teal:#1E7F8C;--teal-bg:#EAF6F7}
+/* コードブロック */
+.code-block{margin:12px 0 16px;border-radius:8px;overflow:hidden;border:1px solid var(--code-border);background:var(--code-bg)}
+.code-head{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#2A323F;color:#C9D2DE;padding:6px 12px;font-size:12.5px;font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace}
+.code-head .label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.code-head .kind{font-family:"Meiryo",sans-serif;font-size:11px;background:#475569;color:#fff;border-radius:10px;padding:1px 8px}
+.code-head .kind.new{background:var(--teal)}
+.code-head .kind.edit{background:#8A5A00}
+.copy-btn{background:#475569;color:#fff;border:none;padding:3px 12px;border-radius:4px;font-size:12px;cursor:pointer;white-space:nowrap;font-family:"Meiryo",sans-serif}
+.copy-btn:hover{background:var(--teal)}
+.copy-btn.copied{background:var(--ok)}
+.code-block pre{margin:0;padding:12px 16px;overflow-x:auto;color:var(--code-text);font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;font-size:13.5px;line-height:1.7}
+.code-block pre code{background:none;padding:0;color:inherit;font-size:inherit;word-break:normal;white-space:pre}
+.code-block.numbered pre code{counter-reset:ln}
+.code-block.numbered .l{counter-increment:ln}
+.code-block.numbered .l::before{content:counter(ln);display:inline-block;width:2.2em;margin-right:1em;text-align:right;color:#6B7686;user-select:none}
+.code-block .cm{color:#8FB58F}
+.code-block.cmd{background:#0F172A}
+.code-block.out{background:#F3F4F6;border-color:var(--border)}
+.code-block.out .code-head{background:#E2E8F0;color:#475569}
+.code-block.out pre{color:#1F2937}
+.code-block.secret{border:2px solid var(--danger)}
+.code-block.secret .code-head{background:#5B1B17;color:#FDECEA}
+/* AI への指示の例 */
+.prompt{border:1px solid #BFD8DC;border-left:6px solid var(--teal);background:var(--teal-bg);border-radius:0 8px 8px 0;margin:12px 0 16px}
+.prompt .p-head{display:flex;justify-content:space-between;align-items:center;padding:8px 14px 0;font-size:13px;font-weight:700;color:var(--teal)}
+.prompt pre{margin:0;padding:6px 16px 14px;white-space:pre-wrap;font-family:"Meiryo","Hiragino Kaku Gothic ProN",sans-serif;font-size:14.5px;line-height:1.75;color:var(--text)}
+.prompt pre code{background:none;padding:0;font-family:inherit;font-size:inherit;word-break:normal}
+/* 補足 */
+.callout{border-left:5px solid var(--teal);background:var(--teal-bg);padding:10px 16px;margin:12px 0;border-radius:0 8px 8px 0;font-size:14.5px}
+.callout.warn2{border-color:#D97706;background:#FFFBEB}
+.callout.danger{border-color:var(--danger);background:var(--danger-bg)}
+.callout.ok{border-color:var(--ok);background:var(--ok-bg)}
+.callout .c-head{font-weight:700;font-size:13px;margin-bottom:2px;color:var(--teal)}
+.callout.warn2 .c-head{color:#92400E}
+.callout.danger .c-head{color:var(--danger)}
+.callout.ok .c-head{color:var(--ok)}
+.callout p{margin:.2em 0}
+.callout ul{margin:.3em 0;padding-left:20px}
+.read-list{list-style:none;padding:0;margin:8px 0}
+.read-list li{position:relative;padding:8px 12px 8px 44px;border-bottom:1px dashed var(--border);font-size:15px}
+.read-list li .num{position:absolute;left:6px;top:9px;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:26px}
+
+.tbl{overflow-x:auto}
+details.fold{background:#fff;border:1px solid var(--border);border-radius:8px;margin:10px 0}
+details.fold>summary{cursor:pointer;list-style:none;padding:10px 16px;font-weight:700;color:var(--navy);display:flex;justify-content:space-between;align-items:center;gap:10px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .open-badge{flex-shrink:0;font-size:12px;font-weight:700;background:var(--given-bg);color:var(--navy-light);border:1px solid #C9D9EF;border-radius:12px;padding:1px 10px}
+details.fold[open]>summary .open-badge{background:var(--navy-light);color:#fff}
+details.fold>.fold-body{padding:0 16px 12px}
+.os{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.os>div{min-width:0}
+.os>div>.os-name{font-size:13px;font-weight:700;color:var(--navy);margin:6px 0 -6px}
+code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;background:#EEF1F5;border:1px solid #DDE3EC;border-radius:4px;padding:0 5px;font-size:.92em;overflow-wrap:anywhere}
+.code-block pre code, .prompt pre code{border:none}
+.given code{background:#fff}
+ul{padding-left:22px}
+table{border-collapse:collapse;width:100%;margin:10px 0 4px;font-size:14px}
+th,td{border:1px solid #DDE3EC;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#1F3864;color:#fff;font-weight:600}
+.predict td:last-child{width:120px}
+.sev{display:inline-block;border-radius:10px;padding:0 9px;font-size:12px;font-weight:700;color:#fff}
+.sev.h{background:#B3261E}.sev.m{background:#B7791F}.sev.l{background:#5B6B7C}
+.prompt pre,.prompt pre code{font-family:"Meiryo","メイリオ","Noto Sans CJK JP",sans-serif}
+.copy-btn,.code-head .kind{font-family:"Meiryo","メイリオ","Noto Sans CJK JP",sans-serif}
+@media print{.copy-btn{display:none}details{display:block}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap" style="padding:0;"><div class="eyebrow">Terraform × AWS 入門　第3章　演習2</div><h1>演習2　この plan、承認してよい？</h1><p>対象：第3章（講義「plan の読み方」「危険な変更を apply の前に止める」・第3章のハンズオン）　｜　所要時間の目安：20分　｜　費用：なし（AWS には接続しません）</p></div></header><div class="wrap"><div class="goal-box"><h2>この演習の目標</h2><ul><li>変更依頼と plan の出力を見比べ、<b>承認するか・差し戻すか</b>を判断できる</li><li>判断の理由を、plan の<b>どの行</b>を見たかで説明できる</li><li>差し戻すときに、AI への<b>直しの指示</b>を書ける</li></ul></div><section><h2 class="section-title">場面の設定</h2><p>あなたはチームで Terraform のレビューを担当しています。メンバーは、変更依頼を AI に伝えてコードを直させ、その <b>plan の出力</b>をあなたに見せて承認を求めてきます。今の環境には、次のコードで作ったリソース（ログ用のバケットと、Web 用のセキュリティグループ）があります。</p><p><b>読み方のメモ</b>：ルールの <code>from_port</code>・<code>to_port</code> は、通す入口の番号（ポート番号）です。80番は Web（HTTP）、22番はサーバーの管理用の SSH です。<code>cidr_ipv4</code> は、通してよい相手の IP アドレスの範囲です。<code>203.0.113.0/24</code> は 203.0.113.0〜203.0.113.255、<code>/32</code> は IP アドレス1つ、<code>0.0.0.0/0</code> はインターネットのすべてです。<code>ip_protocol = "-1"</code> は、すべての種類の通信を表します。くわしくは、第4章の講義「セキュリティグループのルールとポート番号」で扱います。</p><div class="code-block numbered "><div class="code-head"><span class="label">今のコード main.tf</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code><span class="l">provider "aws" {</span>
+<span class="l">  region = "ap-northeast-1"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">data "aws_vpc" "default" {</span>
+<span class="l">  default = true</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket" "logs" {</span>
+<span class="l">  bucket_prefix = "tfaws-ex2-logs-"</span>
+<span class="l"></span>
+<span class="l">  tags = {</span>
+<span class="l">    Course = "tfaws"</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_s3_bucket_versioning" "logs" {</span>
+<span class="l">  bucket = aws_s3_bucket.logs.id</span>
+<span class="l"></span>
+<span class="l">  versioning_configuration {</span>
+<span class="l">    status = "Enabled"</span>
+<span class="l">  }</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_security_group" "web" {</span>
+<span class="l">  name        = "tfaws-ex2-web-sg"</span>
+<span class="l">  description = "Allow HTTP"</span>
+<span class="l">  vpc_id      = data.aws_vpc.default.id</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_vpc_security_group_ingress_rule" "http" {</span>
+<span class="l">  security_group_id = aws_security_group.web.id</span>
+<span class="l">  from_port         = 80</span>
+<span class="l">  to_port           = 80</span>
+<span class="l">  ip_protocol       = "tcp"</span>
+<span class="l">  cidr_ipv4         = "203.0.113.10/32"</span>
+<span class="l">}</span>
+<span class="l"></span>
+<span class="l">resource "aws_vpc_security_group_egress_rule" "all" {</span>
+<span class="l">  security_group_id = aws_security_group.web.id</span>
+<span class="l">  ip_protocol       = "-1"</span>
+<span class="l">  cidr_ipv4         = "0.0.0.0/0"</span>
+<span class="l">}</span></code></pre></div><div class="task-box"><span class="task-label">やること</span><ol class="steps"><li>例1〜例4 それぞれについて、変更依頼と plan を読む</li><li>「承認」か「差し戻し」かを決め、<b>理由</b>を書く（plan のどの行を見たか）</li><li>差し戻すものは、AI への直しの指示も書く</li><li>解説資料で答え合わせをする</li></ol><p class="file-ref">配布物／例1〜例4_変更依頼とplan.txt（下と同じ内容）</p><p class="note">※plan は講義「危険な変更を apply の前に止める」の順番（① 最後の集計行 → ② マイナス〔削除〕と置き換えの行 → ③ 残りの中身）で読みます。③ では、とくにセキュリティに関わる変更に気をつけます。読み終えたら、変更の依頼と合っているかを確かめて、承認か差し戻しかを決めます。</p></div></section><section><h2 class="section-title">例1　タグの追加</h2><div class="given"><b>変更依頼</b>：ログのバケットに、管理しているチームが分かるタグ（Owner = team-a）を付けてください。</div><div class="code-block out"><div class="code-head"><span class="label">AI が直したコードでの terraform plan</span></div><pre><code>Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  ~ update in-place
+
+Terraform will perform the following actions:
+
+  # aws_s3_bucket.logs will be updated in-place
+  ~ resource "aws_s3_bucket" "logs" {
+        id                          = "tfaws-ex2-logs-90a208186a4d6a3450c3b98d0c"
+      ~ tags                        = {
+            "Course" = "tfaws"
+          + "Owner"  = "team-a"
+        }
+      ~ tags_all                    = {
+          + "Owner"  = "team-a"
+            # (1 unchanged element hidden)
+        }
+        # (14 unchanged attributes hidden)
+
+        # (3 unchanged blocks hidden)
+    }
+
+Plan: 0 to add, 1 to change, 0 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.</code></pre></div><p><b>判断</b>：承認　／　差し戻し　　<b>理由</b>：</p></section><section><h2 class="section-title">例2　説明文の変更</h2><div class="given"><b>変更依頼</b>：セキュリティグループの説明を、本社からの接続用だと分かる文にしてください。</div><div class="code-block out"><div class="code-head"><span class="label">AI が直したコードでの terraform plan</span></div><pre><code>Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+-/+ destroy and then create replacement
+
+Terraform will perform the following actions:
+
+  # aws_security_group.web must be replaced
+-/+ resource "aws_security_group" "web" {
+      ~ arn                    = "arn:aws:ec2:ap-northeast-1:123456789012:security-group/sg-092c8f9a666da80f3" -&gt; (known after apply)
+      ~ description            = "Allow HTTP" -&gt; "Allow HTTP from the head office" # forces replacement
+      ~ egress                 = [
+          - {
+              - cidr_blocks      = [
+                  - "0.0.0.0/0",
+                ]
+              - from_port        = 0
+              - ipv6_cidr_blocks = []
+              - prefix_list_ids  = []
+              - protocol         = "-1"
+              - security_groups  = []
+              - self             = false
+              - to_port          = 0
+                # (1 unchanged attribute hidden)
+            },
+        ] -&gt; (known after apply)
+      ~ id                     = "sg-092c8f9a666da80f3" -&gt; (known after apply)
+      ~ ingress                = [
+          - {
+              - cidr_blocks      = [
+                  - "203.0.113.10/32",
+                ]
+              - from_port        = 80
+              - ipv6_cidr_blocks = []
+              - prefix_list_ids  = []
+              - protocol         = "tcp"
+              - security_groups  = []
+              - self             = false
+              - to_port          = 80
+                # (1 unchanged attribute hidden)
+            },
+        ] -&gt; (known after apply)
+        name                   = "tfaws-ex2-web-sg"
+      + name_prefix            = (known after apply)
+      ~ owner_id               = "123456789012" -&gt; (known after apply)
+      - tags                   = {} -&gt; null
+      ~ tags_all               = {} -&gt; (known after apply)
+        # (3 unchanged attributes hidden)
+    }
+
+  # aws_vpc_security_group_egress_rule.all must be replaced
+-/+ resource "aws_vpc_security_group_egress_rule" "all" {
+      ~ arn                    = "arn:aws:ec2:ap-northeast-1:123456789012:security-group-rule/sgr-023e2022f7f502971" -&gt; (known after apply)
+      ~ id                     = "sgr-023e2022f7f502971" -&gt; (known after apply)
+      ~ security_group_id      = "sg-092c8f9a666da80f3" -&gt; (known after apply) # forces replacement
+      ~ security_group_rule_id = "sgr-023e2022f7f502971" -&gt; (known after apply)
+        # (4 unchanged attributes hidden)
+    }
+
+  # aws_vpc_security_group_ingress_rule.http must be replaced
+-/+ resource "aws_vpc_security_group_ingress_rule" "http" {
+      ~ arn                    = "arn:aws:ec2:ap-northeast-1:123456789012:security-group-rule/sgr-08955abef05db6d25" -&gt; (known after apply)
+      ~ id                     = "sgr-08955abef05db6d25" -&gt; (known after apply)
+      ~ security_group_id      = "sg-092c8f9a666da80f3" -&gt; (known after apply) # forces replacement
+      ~ security_group_rule_id = "sgr-08955abef05db6d25" -&gt; (known after apply)
+        # (6 unchanged attributes hidden)
+    }
+
+Plan: 3 to add, 0 to change, 3 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.</code></pre></div><p><b>判断</b>：承認　／　差し戻し　　<b>理由</b>：</p></section><section><h2 class="section-title">例3　アクセス元の追加</h2><div class="given"><b>変更依頼</b>：協力会社（IP アドレス 198.51.100.20）からも、Web ページを見られるようにしてください。</div><div class="code-block out"><div class="code-head"><span class="label">AI が直したコードでの terraform plan</span></div><pre><code>Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+  ~ update in-place
+
+Terraform will perform the following actions:
+
+  # aws_vpc_security_group_ingress_rule.http will be updated in-place
+  ~ resource "aws_vpc_security_group_ingress_rule" "http" {
+      ~ cidr_ipv4              = "203.0.113.10/32" -&gt; "0.0.0.0/0"
+        id                     = "sgr-08955abef05db6d25"
+        # (8 unchanged attributes hidden)
+    }
+
+  # aws_vpc_security_group_ingress_rule.ssh will be created
+  + resource "aws_vpc_security_group_ingress_rule" "ssh" {
+      + arn                    = (known after apply)
+      + cidr_ipv4              = "0.0.0.0/0"
+      + from_port              = 22
+      + id                     = (known after apply)
+      + ip_protocol            = "tcp"
+      + region                 = "ap-northeast-1"
+      + security_group_id      = "sg-092c8f9a666da80f3"
+      + security_group_rule_id = (known after apply)
+      + tags_all               = {}
+      + to_port                = 22
+    }
+
+Plan: 1 to add, 1 to change, 0 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.</code></pre></div><p><b>判断</b>：承認　／　差し戻し　　<b>理由</b>：</p></section><section><h2 class="section-title">例4　タグの追加</h2><div class="given"><b>変更依頼</b>：Web のセキュリティグループに、一覧で見分けやすいように Name のタグを付けてください。</div><div class="code-block out"><div class="code-head"><span class="label">AI が直したコードでの terraform plan</span></div><pre><code>Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  ~ update in-place
+  - destroy
+
+Terraform will perform the following actions:
+
+  # aws_s3_bucket.logs will be destroyed
+  # (because aws_s3_bucket.logs is not in configuration)
+  - resource "aws_s3_bucket" "logs" {
+      - arn                         = "arn:aws:s3:::tfaws-ex2-logs-90a208186a4d6a3450c3b98d0c" -&gt; null
+      - bucket                      = "tfaws-ex2-logs-90a208186a4d6a3450c3b98d0c" -&gt; null
+      - bucket_domain_name          = "tfaws-ex2-logs-90a208186a4d6a3450c3b98d0c.s3.amazonaws.com" -&gt; null
+      - bucket_namespace            = "global" -&gt; null
+      - bucket_prefix               = "tfaws-ex2-logs-" -&gt; null
+      - bucket_region               = "ap-northeast-1" -&gt; null
+      - bucket_regional_domain_name = "tfaws-ex2-logs-90a208186a4d6a3450c3b98d0c.s3.ap-northeast-1.amazonaws.com" -&gt; null
+      - force_destroy               = false -&gt; null
+      - hosted_zone_id              = "Z2M4EHUR26P7ZW" -&gt; null
+      - id                          = "tfaws-ex2-logs-90a208186a4d6a3450c3b98d0c" -&gt; null
+      - object_lock_enabled         = false -&gt; null
+      - region                      = "ap-northeast-1" -&gt; null
+      - request_payer               = "BucketOwner" -&gt; null
+      - tags                        = {
+          - "Course" = "tfaws"
+        } -&gt; null
+      - tags_all                    = {
+          - "Course" = "tfaws"
+        } -&gt; null
+        # (2 unchanged attributes hidden)
+
+      - grant {
+          - id          = "（アカウントの正規 ID。省略）" -&gt; null
+          - permissions = [
+              - "FULL_CONTROL",
+            ] -&gt; null
+          - type        = "CanonicalUser" -&gt; null
+            # (1 unchanged attribute hidden)
+        }
+
+      - server_side_encryption_configuration {
+          - rule {
+              - bucket_key_enabled = false -&gt; null
+
+              - apply_server_side_encryption_by_default {
+                  - sse_algorithm     = "AES256" -&gt; null
+                    # (1 unchanged attribute hidden)
+                }
+            }
+        }
+
+      - versioning {
+          - enabled    = true -&gt; null
+          - mfa_delete = false -&gt; null
+        }
+    }
+
+  # aws_s3_bucket_versioning.logs will be destroyed
+  # (because aws_s3_bucket_versioning.logs is not in configuration)
+  - resource "aws_s3_bucket_versioning" "logs" {
+      - bucket                = "tfaws-ex2-logs-90a208186a4d6a3450c3b98d0c" -&gt; null
+      - id                    = "tfaws-ex2-logs-90a208186a4d6a3450c3b98d0c" -&gt; null
+      - region                = "ap-northeast-1" -&gt; null
+        # (1 unchanged attribute hidden)
+
+      - versioning_configuration {
+          - mfa_delete = "Disabled" -&gt; null
+          - status     = "Enabled" -&gt; null
+        }
+    }
+
+  # aws_security_group.web will be updated in-place
+  ~ resource "aws_security_group" "web" {
+        id                     = "sg-092c8f9a666da80f3"
+        name                   = "tfaws-ex2-web-sg"
+      ~ tags                   = {
+          + "Name" = "tfaws-ex2-web-sg"
+        }
+      ~ tags_all               = {
+          + "Name" = "tfaws-ex2-web-sg"
+        }
+        # (9 unchanged attributes hidden)
+    }
+
+Plan: 0 to add, 1 to change, 2 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.</code></pre></div><p><b>判断</b>：承認　／　差し戻し　　<b>理由</b>：</p></section><section><h2 class="section-title">ヒント</h2><details class="hint"><summary>ヒント：まず集計行</summary><p>「Plan: 1 to add, 0 to change, 1 to destroy.」のように、<b>destroy が1以上</b>なら、何が消えるのかを必ず確かめます。依頼に「消す」が無いのに消えるのは危険信号です。</p></details><details class="hint"><summary>ヒント：-/+ と # forces replacement</summary><p><code>-/+</code> は「消してから作り直す」です。どの属性が原因かは、<code># forces replacement</code> が付いた行で分かります。</p></details><details class="hint"><summary>ヒント：0.0.0.0/0</summary><p><code>0.0.0.0/0</code> は「インターネットのすべての場所」です。依頼にあったのは、どの IP アドレスでしょうか。</p></details></section><section><h2 class="section-title">自己チェックポイント</h2><ul class="checklist"><li>4つとも、集計行を最初に確かめた</li><li>差し戻しの理由に、plan の具体的な行（記号・属性）を書いた</li><li>差し戻しの指示に「何を変えないか」も書いた</li></ul></section></div>
+<script>
+function copyText(btn){
+  const box = btn.closest('.code-block, .prompt');
+  const code = box.querySelector('pre code');
+  const text = code.innerText.replace(/\n$/, '');
+  const done = () => { btn.textContent = 'コピーしました'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'コピー'; btn.classList.remove('copied'); }, 1800); };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done, () => fallback(text, done));
+  } else { fallback(text, done); }
+}
+function fallback(text, done){
+  const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+  document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } finally { document.body.removeChild(t); }
+}
+</script>
+</body>
+</html>

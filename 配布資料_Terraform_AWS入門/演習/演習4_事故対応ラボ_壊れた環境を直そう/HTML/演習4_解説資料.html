@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>演習4 解説資料｜Terraform × AWS 入門</title>
+<style>
+  :root{
+    --navy:#1F3864; --navy-light:#2E5395; --accent:#F4B400; --bg:#F5F7FA;
+    --card:#FFFFFF; --border:#DDE3EC; --text:#26313F; --muted:#5B6B7C;
+    --exp-bg:#EAF3EE; --exp-border:#6FA98A; --given-bg:#EEF3FA;
+    --code-bg:#1E2530; --code-text:#E8ECF1; --code-border:#333B47;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,メイリオ,Noto Sans CJK JP,Arial,sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.75; font-size:16px;
+  }
+  header.hero{
+    background:linear-gradient(135deg,#33484F 0%, #4C6B72 100%);
+    color:#fff; padding:36px 24px 30px;
+  }
+  header.hero .eyebrow{font-size:13px; letter-spacing:.08em; opacity:.8; margin-bottom:6px;}
+  header.hero h1{margin:0 0 10px; font-size:26px;}
+  header.hero p{margin:0; opacity:.92; font-size:14px;}
+  .wrap{max-width:920px; margin:0 auto; padding:0 20px 80px;}
+  .goal-box{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:20px 24px; margin-top:-20px; box-shadow:0 4px 14px rgba(31,56,100,.08);
+  }
+  section{margin-top:40px;}
+  h2.section-title{
+    font-size:20px; color:var(--navy); border-bottom:3px solid var(--navy);
+    padding-bottom:8px; margin-bottom:18px;
+  }
+  h3.sub-title{
+    font-size:16px; color:var(--navy-light); margin:26px 0 10px;
+    padding-left:10px; border-left:5px solid var(--navy-light);
+  }
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:20px 24px; margin-bottom:16px;
+  }
+  .term{color:var(--navy); font-weight:700;}
+  table{border-collapse:collapse; width:100%; margin:10px 0 4px; font-size:13.5px;}
+  th,td{border:1px solid var(--border); padding:7px 9px; text-align:left;}
+  th{background:var(--navy); color:#fff; font-weight:600;}
+  tr:nth-child(even) td{background:#FAFBFD;}
+  .explain{
+    background:var(--exp-bg); border:1px solid var(--exp-border); border-radius:8px;
+    padding:14px 18px; margin-top:12px;
+  }
+  .explain .explain-label{
+    display:inline-block; color:#2C6E49; font-weight:700; font-size:13px; margin-bottom:6px;
+  }
+  .explain p{margin:6px 0; font-size:14.5px;}
+  .note{font-size:13px; color:var(--muted);}
+  .code-block .hl{color:#8FCAD2; font-weight:700;}
+  .code-block .dim{color:#8B98A8;}
+  ul.checklist-review{list-style:none; padding:0; margin:0;}
+  ul.checklist-review li{
+    background:#fff; border:1px solid var(--border); border-radius:8px;
+    padding:12px 16px; margin-bottom:10px;
+  }
+  ul.checklist-review li strong{color:var(--navy);}
+  details.faq{
+    background:#fff; border:1px solid var(--border); border-radius:8px;
+    margin-bottom:10px; padding:2px 16px;
+  }
+  details.faq summary{cursor:pointer; font-weight:700; color:var(--navy); padding:12px 0; list-style:none;}
+  details.faq summary::-webkit-details-marker{display:none;}
+  details.faq summary::before{content:"Q. ";}
+  details.faq[open] summary{border-bottom:1px solid var(--border); margin-bottom:10px;}
+  details.faq p{margin:0 0 12px; font-size:14.5px;}
+
+  figure{margin:18px 0; text-align:center;}
+  figure svg{max-width:100%; height:auto; border:1px solid #D7E3E6; border-radius:8px; background:#fff;}
+  figcaption{font-size:13px; color:#5A6B75; margin-top:8px;}
+  code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace; background:#EEF3FA; padding:1px 5px; border-radius:4px;}
+
+  @media (max-width:640px){ table{font-size:12.5px;} th,td{padding:6px 7px;} }
+
+  /* ===== 折りたたみ（details.hint／details.faq）を「開ける」と分かるようにする（2026-09-25 ユーザー指摘・2-3 と同じ対策） ===== */
+  details.hint summary, details.faq summary{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  details.hint summary::after, details.faq summary::after{
+    content:"クリックして開く ▼"; margin-left:auto; white-space:nowrap;
+    font-size:12px; font-weight:700; color:#fff; background:#B07D00;
+    border-radius:12px; padding:3px 12px;
+  }
+  details.faq summary::after{background:#2E5395;}
+  details.hint[open] summary::after, details.faq[open] summary::after{content:"閉じる ▲"; background:#8A96A0;}
+  details.hint:not([open]):hover{box-shadow:0 2px 8px rgba(122,91,0,.25);}
+  details.faq:not([open]):hover{box-shadow:0 2px 8px rgba(31,56,100,.18);}
+  details.hint summary:hover, details.faq summary:hover{text-decoration:underline;}
+  details.hint summary:focus-visible, details.faq summary:focus-visible{outline:3px solid #1E7F8C; outline-offset:2px; border-radius:4px;}
+
+  /* ===== 演習1・2 で追加 ===== */
+  code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace; background:#EEF1F5; border:1px solid #DDE3EC;
+       border-radius:4px; padding:0 5px; font-size:.92em; word-break:break-all;}
+  .given code{background:#fff;}
+  ul{padding-left:22px;}
+:root{--navy:#1F3864;--navy-light:#2E5395;--accent:#F4B400;--bg:#F5F7FA;--card:#FFFFFF;--border:#DDE3EC;--text:#26313F;--muted:#5B6B7C;--hint-bg:#FFF8E1;--hint-border:#F0C244;--given-bg:#EEF3FA;--code-bg:#1E2530;--code-text:#E8ECF1;--code-border:#333B47;--danger:#B3261E;--danger-bg:#FDECEA;--ok:#1E7F4C;--ok-bg:#E8F5EE;--teal:#1E7F8C;--teal-bg:#EAF6F7}
+/* コードブロック */
+.code-block{margin:12px 0 16px;border-radius:8px;overflow:hidden;border:1px solid var(--code-border);background:var(--code-bg)}
+.code-head{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#2A323F;color:#C9D2DE;padding:6px 12px;font-size:12.5px;font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace}
+.code-head .label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.code-head .kind{font-family:"Meiryo",sans-serif;font-size:11px;background:#475569;color:#fff;border-radius:10px;padding:1px 8px}
+.code-head .kind.new{background:var(--teal)}
+.code-head .kind.edit{background:#8A5A00}
+.copy-btn{background:#475569;color:#fff;border:none;padding:3px 12px;border-radius:4px;font-size:12px;cursor:pointer;white-space:nowrap;font-family:"Meiryo",sans-serif}
+.copy-btn:hover{background:var(--teal)}
+.copy-btn.copied{background:var(--ok)}
+.code-block pre{margin:0;padding:12px 16px;overflow-x:auto;color:var(--code-text);font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;font-size:13.5px;line-height:1.7}
+.code-block pre code{background:none;padding:0;color:inherit;font-size:inherit;word-break:normal;white-space:pre}
+.code-block.numbered pre code{counter-reset:ln}
+.code-block.numbered .l{counter-increment:ln}
+.code-block.numbered .l::before{content:counter(ln);display:inline-block;width:2.2em;margin-right:1em;text-align:right;color:#6B7686;user-select:none}
+.code-block .cm{color:#8FB58F}
+.code-block.cmd{background:#0F172A}
+.code-block.out{background:#F3F4F6;border-color:var(--border)}
+.code-block.out .code-head{background:#E2E8F0;color:#475569}
+.code-block.out pre{color:#1F2937}
+.code-block.secret{border:2px solid var(--danger)}
+.code-block.secret .code-head{background:#5B1B17;color:#FDECEA}
+/* AI への指示の例 */
+.prompt{border:1px solid #BFD8DC;border-left:6px solid var(--teal);background:var(--teal-bg);border-radius:0 8px 8px 0;margin:12px 0 16px}
+.prompt .p-head{display:flex;justify-content:space-between;align-items:center;padding:8px 14px 0;font-size:13px;font-weight:700;color:var(--teal)}
+.prompt pre{margin:0;padding:6px 16px 14px;white-space:pre-wrap;font-family:"Meiryo","Hiragino Kaku Gothic ProN",sans-serif;font-size:14.5px;line-height:1.75;color:var(--text)}
+.prompt pre code{background:none;padding:0;font-family:inherit;font-size:inherit;word-break:normal}
+/* 補足 */
+.callout{border-left:5px solid var(--teal);background:var(--teal-bg);padding:10px 16px;margin:12px 0;border-radius:0 8px 8px 0;font-size:14.5px}
+.callout.warn2{border-color:#D97706;background:#FFFBEB}
+.callout.danger{border-color:var(--danger);background:var(--danger-bg)}
+.callout.ok{border-color:var(--ok);background:var(--ok-bg)}
+.callout .c-head{font-weight:700;font-size:13px;margin-bottom:2px;color:var(--teal)}
+.callout.warn2 .c-head{color:#92400E}
+.callout.danger .c-head{color:var(--danger)}
+.callout.ok .c-head{color:var(--ok)}
+.callout p{margin:.2em 0}
+.callout ul{margin:.3em 0;padding-left:20px}
+.read-list{list-style:none;padding:0;margin:8px 0}
+.read-list li{position:relative;padding:8px 12px 8px 44px;border-bottom:1px dashed var(--border);font-size:15px}
+.read-list li .num{position:absolute;left:6px;top:9px;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:26px}
+
+.tbl{overflow-x:auto}
+details.fold{background:#fff;border:1px solid var(--border);border-radius:8px;margin:10px 0}
+details.fold>summary{cursor:pointer;list-style:none;padding:10px 16px;font-weight:700;color:var(--navy);display:flex;justify-content:space-between;align-items:center;gap:10px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .open-badge{flex-shrink:0;font-size:12px;font-weight:700;background:var(--given-bg);color:var(--navy-light);border:1px solid #C9D9EF;border-radius:12px;padding:1px 10px}
+details.fold[open]>summary .open-badge{background:var(--navy-light);color:#fff}
+details.fold>.fold-body{padding:0 16px 12px}
+.os{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.os>div{min-width:0}
+.os>div>.os-name{font-size:13px;font-weight:700;color:var(--navy);margin:6px 0 -6px}
+code{font-family:Consolas,"SFMono-Regular",Menlo,Meiryo,メイリオ,Noto Sans Mono CJK JP,monospace;background:#EEF1F5;border:1px solid #DDE3EC;border-radius:4px;padding:0 5px;font-size:.92em;overflow-wrap:anywhere}
+.code-block pre code, .prompt pre code{border:none}
+.given code{background:#fff}
+ul{padding-left:22px}
+table{border-collapse:collapse;width:100%;margin:10px 0 4px;font-size:14px}
+th,td{border:1px solid #DDE3EC;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#1F3864;color:#fff;font-weight:600}
+.predict td:last-child{width:120px}
+.sev{display:inline-block;border-radius:10px;padding:0 9px;font-size:12px;font-weight:700;color:#fff}
+.sev.h{background:#B3261E}.sev.m{background:#B7791F}.sev.l{background:#5B6B7C}
+.prompt pre,.prompt pre code{font-family:"Meiryo","メイリオ","Noto Sans CJK JP",sans-serif}
+.copy-btn,.code-head .kind{font-family:"Meiryo","メイリオ","Noto Sans CJK JP",sans-serif}
+@media print{.copy-btn{display:none}details{display:block}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap" style="padding:0;"><div class="eyebrow">Terraform × AWS 入門　第7章　演習4</div><h1>演習4　解説資料（答えと考え方）</h1><p>自分の対処と見比べながら読んでください</p></div></header><div class="wrap"><div class="goal-box"><p style="margin:0;">事故への対応は、<b>起きたことを読む → 記録（state）と実物を比べる → 直し方を選ぶ → plan で確かめる</b>の順番です。慌てて操作を重ねないことが一番の近道です。</p></div><section><h2 class="section-title">ラボ1　中身の入ったバケットで destroy が止まる</h2><div class="code-block out"><div class="code-head"><span class="label">terraform destroy（1回目。予告の部分は省略）</span></div><pre><code>Plan: 0 to add, 0 to change, 2 to destroy.
+
+Changes to Outputs:
+  - bucket_name = "tfaws-ex4-lab1-b37bcaf214690daef96c318dbb" -&gt; null
+aws_s3_bucket_public_access_block.reports: Destroying... [id=tfaws-ex4-lab1-b37bcaf214690daef96c318dbb]
+aws_s3_bucket_public_access_block.reports: Destruction complete after 0s
+aws_s3_bucket.reports: Destroying... [id=tfaws-ex4-lab1-b37bcaf214690daef96c318dbb]
+
+Error: deleting S3 Bucket (tfaws-ex4-lab1-b37bcaf214690daef96c318dbb): operation error S3: DeleteBucket, https response error StatusCode: 409, RequestID: 6RTDJ22MVCYH7Z2T, HostID: DCVB5OZ0HJlWlHgPV0B6O05SyNzG8mykTzRy34xZoPuDiO1r5F6ksApdcO3plQOL5bdYN1haBTc=, api error BucketNotEmpty: The bucket you tried to delete is not empty</code></pre></div><div class="code-block out"><div class="code-head"><span class="label">terraform state list</span></div><pre><code>aws_s3_bucket.reports</code></pre></div><div class="explain"><span class="explain-label">解説</span><p><b>原因</b>：バケットに、Terraform が知らないファイル（<code>report.txt</code>）が入っている。S3 は、<b>空でないバケットを削除できない</b>ので、<code>BucketNotEmpty</code> のエラーで止まりました。</p><p>destroy は、消せるものから順に消していきます。パブリックアクセスのブロックは先に消え、バケットだけが state と実物の両方に残りました（<b>途中で止まった</b>状態）。公開のブロックが外れたバケットが残っているので、放置しないで片付けます。このとき plan を実行すると、消えたブロックを作り直す予告（1 to add）が出ます（下の「途中で止まった後の plan」）。</p><p><b>直し方は2つ</b>です。</p><ul><li><b>A. 中身を確かめてから手で空にする</b>：中のファイルが本当に要らないかを確かめてから削除し、destroy をやり直す（下のコマンド）。<b>中身が大事なものなら、先に別の場所へ保存します</b>。</li><li><b>B. コードで空にしてよいと伝える</b>：<code>aws_s3_bucket</code> に <code>force_destroy = true</code> を書いて apply し、destroy する。中身ごと消えるので、学習用や一時的なバケットだけに使います。</li></ul></div><div class="code-block  cmd"><div class="code-head"><span class="label">A の直し方</span><button class="copy-btn" onclick="copyText(this)">コピー</button></div><pre><code>aws s3 ls s3://$B/      # 中身を確かめる
+aws s3 rm s3://$B/ --recursive
+terraform destroy
+terraform state list    # 何も表示されなければ OK</code></pre></div><div class="callout "><div class="c-head">名前が分からなくなったら</div><p>destroy が途中で止まると、<code>terraform output</code> の値も消えます（下の表示）。バケットの名前は、最初に控えた変数 <code>B</code> か、<b>エラーの文の中の名前</b>（<code>deleting S3 Bucket (tfaws-ex4-lab1-…)</code>）を使います。CloudShell を開き直して <code>B</code> が消えたときは、<code>B=tfaws-ex4-lab1-…</code> のように名前を入れ直します。</p><div class="code-block out"><div class="code-head"><span class="label">terraform output（destroy が止まった後）</span></div><pre><code>Warning: No outputs found
+
+The state file either has no outputs defined, or all the defined outputs are
+empty. Please define an output in your configuration with the `output`
+keyword and run `terraform refresh` for it to become available. If you are
+using interpolation, please verify the interpolated value is not empty. You
+can use the `terraform console` command to assist.</code></pre></div></div><details class="fold"><summary><span>途中で止まった後の plan</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><div class="code-block out"><div class="code-head"><span class="label">terraform plan</span></div><pre><code>Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # aws_s3_bucket_public_access_block.reports will be created
+  + resource "aws_s3_bucket_public_access_block" "reports" {
+      + block_public_acls       = true
+      + block_public_policy     = true
+      + bucket                  = "tfaws-ex4-lab1-b37bcaf214690daef96c318dbb"
+      + id                      = (known after apply)
+      + ignore_public_acls      = true
+      + region                  = "ap-northeast-1"
+      + restrict_public_buckets = true
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + bucket_name = "tfaws-ex4-lab1-b37bcaf214690daef96c318dbb"
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.</code></pre></div></div></details><details class="fold"><summary><span>A の直し方の実際の表示</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><div class="code-block out"><div class="code-head"><span class="label">aws s3 ls</span></div><pre><code>2026-09-29 06:23:51         15 report.txt</code></pre></div><div class="code-block out"><div class="code-head"><span class="label">aws s3 rm --recursive</span></div><pre><code>delete: s3://tfaws-ex4-lab1-b37bcaf214690daef96c318dbb/report.txt</code></pre></div><div class="code-block out"><div class="code-head"><span class="label">terraform destroy（2回目。予告の部分は省略）</span></div><pre><code>Plan: 0 to add, 0 to change, 1 to destroy.
+
+Changes to Outputs:
+  - bucket_name = "tfaws-ex4-lab1-b37bcaf214690daef96c318dbb" -&gt; null
+aws_s3_bucket.reports: Destroying... [id=tfaws-ex4-lab1-b37bcaf214690daef96c318dbb]
+aws_s3_bucket.reports: Destruction complete after 1s
+
+Destroy complete! Resources: 1 destroyed.</code></pre></div></div></details><div class="callout "><div class="c-head">バージョニングが有効なときは</div><p>バージョニングを有効にしたバケットでは、ファイルを削除しても<b>古い版</b>が残り、<code>aws s3 rm</code> だけでは空になりません。S3 のコンソールで「空にする」を使うか、<code>force_destroy = true</code> を使います（第6章のハンズオンの state の置き場所のバケットが、この理由で force_destroy を付けていました）。</p></div></section><section><h2 class="section-title">ラボ2　手作業で消したら、state と実物が合わない</h2><div class="code-block out"><div class="code-head"><span class="label">terraform state list</span></div><pre><code>data.aws_vpc.default
+aws_security_group.web
+aws_vpc_security_group_ingress_rule.http</code></pre></div><div class="code-block out"><div class="code-head"><span class="label">terraform plan</span></div><pre><code>Note: Objects have changed outside of Terraform
+
+Terraform detected the following changes made outside of Terraform since the
+last "terraform apply" which may have affected this plan:
+
+  # aws_security_group.web has been deleted
+  - resource "aws_security_group" "web" {
+      - id                     = "sg-059b8582aca5fc663" -&gt; null
+        name                   = "tfaws-ex4-lab2-sg"
+        # (10 unchanged attributes hidden)
+    }
+
+Unless you have made equivalent changes to your configuration, or ignored the
+relevant attributes using ignore_changes, the following plan may include
+actions to undo or respond to these changes.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # aws_security_group.web will be created
+  + resource "aws_security_group" "web" {
+      + arn                    = (known after apply)
+      + description            = "Allow HTTP"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = "tfaws-ex4-lab2-sg"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "ap-northeast-1"
+      + revoke_rules_on_delete = false
+      + tags_all               = (known after apply)
+      + vpc_id                 = "vpc-0f72ec5233c467208"
+    }
+
+  # aws_vpc_security_group_ingress_rule.http will be created
+  + resource "aws_vpc_security_group_ingress_rule" "http" {
+      + arn                    = (known after apply)
+      + cidr_ipv4              = "203.0.113.10/32"
+      + from_port              = 80
+      + id                     = (known after apply)
+      + ip_protocol            = "tcp"
+      + region                 = "ap-northeast-1"
+      + security_group_id      = (known after apply)
+      + security_group_rule_id = (known after apply)
+      + tags_all               = {}
+      + to_port                = 80
+    }
+
+Plan: 2 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  ~ sg_id = "sg-059b8582aca5fc663" -&gt; (known after apply)
+
+Warning: AWS resource not found during refresh
+
+  with aws_vpc_security_group_ingress_rule.http,
+  on main.tf line 15, in resource "aws_vpc_security_group_ingress_rule" "http":
+  15: resource "aws_vpc_security_group_ingress_rule" "http" {
+
+Automatically removing from Terraform State instead of returning the error,
+which may trigger resource recreation. Original error: couldn't find resource
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.</code></pre></div><div class="explain"><span class="explain-label">解説</span><p><b>原因</b>：state には記録が残っているのに、実物が無い。<code>terraform state list</code> には3行（data を含む）が出ますが、これは<b>記録</b>です。plan は実物を確かめ直し（refresh）、<code>Objects have changed outside of Terraform</code> の下に、セキュリティグループが「<code>has been deleted</code>」と表示します。セキュリティグループを消すと、その中のルールも一緒に消えます。ルールについては、最後の <code>Warning: AWS resource not found during refresh</code> で、「見つからないので state から自動で外した（作り直しになるかもしれない）」と知らせています。</p><p>そのうえで、コードにはまだ書かれているので、<b>2つとも作り直す</b>（2 to add）という plan になります。</p><p><b>直し方</b>は、そのリソースが必要かどうかで決めます。</p><ul><li><b>必要なら</b>：そのまま <code>terraform apply</code> で作り直す（今回はこちら）。ID は新しくなるので、ID を手で控えて使っていた場所があれば直します。</li><li><b>不要なら</b>：コードからそのリソースを消して apply する。記録も消えて、plan が「No changes.」になります。</li></ul><p>どちらの場合も、<b>誰が・なぜ手で消したのか</b>を確かめ、次から Terraform を通して変更するようにします（講義「ドリフト」）。</p></div><details class="fold"><summary><span>作り直しの apply の表示</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><div class="code-block out"><div class="code-head"><span class="label">terraform apply</span></div><pre><code>Note: Objects have changed outside of Terraform
+
+Terraform detected the following changes made outside of Terraform since the
+last "terraform apply" which may have affected this plan:
+
+  # aws_security_group.web has been deleted
+  - resource "aws_security_group" "web" {
+      - id                     = "sg-059b8582aca5fc663" -&gt; null
+        name                   = "tfaws-ex4-lab2-sg"
+        # (10 unchanged attributes hidden)
+    }
+
+Unless you have made equivalent changes to your configuration, or ignored the
+relevant attributes using ignore_changes, the following plan may include
+actions to undo or respond to these changes.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # aws_security_group.web will be created
+  + resource "aws_security_group" "web" {
+      + arn                    = (known after apply)
+      + description            = "Allow HTTP"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = "tfaws-ex4-lab2-sg"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "ap-northeast-1"
+      + revoke_rules_on_delete = false
+      + tags_all               = (known after apply)
+      + vpc_id                 = "vpc-0f72ec5233c467208"
+    }
+
+  # aws_vpc_security_group_ingress_rule.http will be created
+  + resource "aws_vpc_security_group_ingress_rule" "http" {
+      + arn                    = (known after apply)
+      + cidr_ipv4              = "203.0.113.10/32"
+      + from_port              = 80
+      + id                     = (known after apply)
+      + ip_protocol            = "tcp"
+      + region                 = "ap-northeast-1"
+      + security_group_id      = (known after apply)
+      + security_group_rule_id = (known after apply)
+      + tags_all               = {}
+      + to_port                = 80
+    }
+
+Plan: 2 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  ~ sg_id = "sg-059b8582aca5fc663" -&gt; (known after apply)
+aws_security_group.web: Creating...
+aws_security_group.web: Creation complete after 2s [id=sg-0eea6c7cdc96b5773]
+aws_vpc_security_group_ingress_rule.http: Creating...
+aws_vpc_security_group_ingress_rule.http: Creation complete after 0s [id=sgr-0a4bec2281e260ec5]
+
+Warning: AWS resource not found during refresh
+
+  with aws_vpc_security_group_ingress_rule.http,
+  on main.tf line 15, in resource "aws_vpc_security_group_ingress_rule" "http":
+  15: resource "aws_vpc_security_group_ingress_rule" "http" {
+
+Automatically removing from Terraform State instead of returning the error,
+which may trigger resource recreation. Original error: couldn't find resource
+
+Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+sg_id = "sg-0eea6c7cdc96b5773"</code></pre></div></div></details></section><section><h2 class="section-title">ラボ3　手作業で設定を変えたら、plan に差分が出る</h2><div class="code-block out"><div class="code-head"><span class="label">terraform plan -refresh-only</span></div><pre><code>Note: Objects have changed outside of Terraform
+
+Terraform detected the following changes made outside of Terraform since the
+last "terraform apply" which may have affected this plan:
+
+  # aws_s3_bucket.data has changed
+  ~ resource "aws_s3_bucket" "data" {
+        id                          = "tfaws-ex4-lab3-dfbeb21b54167192e35cdedb68"
+      ~ tags                        = {
+            "Course" = "tfaws"
+          + "Owner"  = "someone"
+        }
+      ~ tags_all                    = {
+          + "Owner"  = "someone"
+            # (1 unchanged element hidden)
+        }
+        # (14 unchanged attributes hidden)
+
+        # (3 unchanged blocks hidden)
+    }
+
+  # aws_s3_bucket_versioning.data has changed
+  ~ resource "aws_s3_bucket_versioning" "data" {
+        id                    = "tfaws-ex4-lab3-dfbeb21b54167192e35cdedb68"
+        # (3 unchanged attributes hidden)
+
+      ~ versioning_configuration {
+          ~ status     = "Enabled" -&gt; "Suspended"
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+This is a refresh-only plan, so Terraform will not take any actions to undo
+these. If you were expecting these changes then you can apply this plan to
+record the updated values in the Terraform state without changing any remote
+objects.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.</code></pre></div><div class="code-block out"><div class="code-head"><span class="label">terraform plan</span></div><pre><code>Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  ~ update in-place
+
+Terraform will perform the following actions:
+
+  # aws_s3_bucket.data will be updated in-place
+  ~ resource "aws_s3_bucket" "data" {
+        id                          = "tfaws-ex4-lab3-dfbeb21b54167192e35cdedb68"
+      ~ tags                        = {
+            "Course" = "tfaws"
+          - "Owner"  = "someone" -&gt; null
+        }
+      ~ tags_all                    = {
+          - "Owner"  = "someone" -&gt; null
+            # (1 unchanged element hidden)
+        }
+        # (14 unchanged attributes hidden)
+
+        # (3 unchanged blocks hidden)
+    }
+
+  # aws_s3_bucket_versioning.data will be updated in-place
+  ~ resource "aws_s3_bucket_versioning" "data" {
+        id                    = "tfaws-ex4-lab3-dfbeb21b54167192e35cdedb68"
+        # (3 unchanged attributes hidden)
+
+      ~ versioning_configuration {
+          ~ status     = "Suspended" -&gt; "Enabled"
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+Plan: 0 to add, 2 to change, 0 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.</code></pre></div><div class="explain"><span class="explain-label">解説</span><p><b>-refresh-only</b> は「実物に合わせて記録を直すと、こう変わる」という表示で、Enabled → Suspended、タグに Owner が増えたこと（実物の変化）が見えます。<b>通常の plan</b> は「コードに合わせるには、こう変える」という表示で、記号の向きが逆になります（Suspended → Enabled、Owner を消す）。</p><p><b>直し方</b>：今回はどちらも「コードに合わせて戻す」ので、<code>terraform apply</code> を実行します。apply の後の plan が「No changes.」になれば完了です。もし手作業の変更を<b>残したい</b>なら、コードの方を実物に合わせて直し（例 tags に Owner を足す）、plan が「No changes.」になることを確かめます。</p><p>バージョニングの停止は、停止の間に上書き・削除したファイルは古い版が残らなくなる大事な変更です。<b>「誰かがうっかり止めた」ことに plan で気づける</b>のが、コードで管理する利点です。</p></div><details class="fold"><summary><span>戻す apply と、その後の plan</span><span class="open-badge">クリックして開く ▼</span></summary><div class="fold-body"><div class="code-block out"><div class="code-head"><span class="label">terraform apply</span></div><pre><code>Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  ~ update in-place
+
+Terraform will perform the following actions:
+
+  # aws_s3_bucket.data will be updated in-place
+  ~ resource "aws_s3_bucket" "data" {
+        id                          = "tfaws-ex4-lab3-dfbeb21b54167192e35cdedb68"
+      ~ tags                        = {
+            "Course" = "tfaws"
+          - "Owner"  = "someone" -&gt; null
+        }
+      ~ tags_all                    = {
+          - "Owner"  = "someone" -&gt; null
+            # (1 unchanged element hidden)
+        }
+        # (14 unchanged attributes hidden)
+
+        # (3 unchanged blocks hidden)
+    }
+
+  # aws_s3_bucket_versioning.data will be updated in-place
+  ~ resource "aws_s3_bucket_versioning" "data" {
+        id                    = "tfaws-ex4-lab3-dfbeb21b54167192e35cdedb68"
+        # (3 unchanged attributes hidden)
+
+      ~ versioning_configuration {
+          ~ status     = "Suspended" -&gt; "Enabled"
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+Plan: 0 to add, 2 to change, 0 to destroy.
+aws_s3_bucket.data: Modifying... [id=tfaws-ex4-lab3-dfbeb21b54167192e35cdedb68]
+aws_s3_bucket.data: Modifications complete after 0s [id=tfaws-ex4-lab3-dfbeb21b54167192e35cdedb68]
+aws_s3_bucket_versioning.data: Modifying... [id=tfaws-ex4-lab3-dfbeb21b54167192e35cdedb68]
+aws_s3_bucket_versioning.data: Modifications complete after 1s [id=tfaws-ex4-lab3-dfbeb21b54167192e35cdedb68]
+
+Apply complete! Resources: 0 added, 2 changed, 0 destroyed.
+
+Outputs:
+
+bucket_name = "tfaws-ex4-lab3-dfbeb21b54167192e35cdedb68"</code></pre></div><div class="code-block out"><div class="code-head"><span class="label">terraform plan（apply の後）</span></div><pre><code>No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.</code></pre></div></div></details></section><section><h2 class="section-title">よくある質問</h2><details class="faq"><summary>ラボ1 で、state から記録だけを消して（<code>terraform state rm</code>）終わらせてはいけませんか？</summary><p>記録を消すと、Terraform はそのバケットを知らなくなり、<b>実物だけが残ります</b>。誰も管理していないバケットが残り、課金や情報漏れの原因になります。記録と実物の両方を片付けます。</p></details><details class="faq"><summary>ラボ2 で、plan を実行する前に apply してしまいました。</summary><p>apply の中でも同じ確認が行われ、plan と同じ内容（2 to add）が表示されてから yes を聞かれます。表示を読んで yes と答えたのなら、作り直されただけなので問題ありません。</p></details><details class="faq"><summary>手作業の変更を防ぐ方法はありますか？</summary><p>IAM の権限で、コンソールから変更できる人を減らすのが基本です。そのうえで、定期的に <code>terraform plan</code> を実行して差分が無いかを確かめます（CI のしくみで自動化することもできます）。</p></details></section><section><h2 class="section-title">後片付けチェックリスト</h2><ul class="checklist"><li>lab1〜lab3 のフォルダで <code>terraform state list</code> が空</li><li>S3 の一覧に <code>tfaws-ex4-</code> で始まるバケットが残っていない</li><li><code>tfaws-ex4-lab2-sg</code> が残っていない</li><li>（任意）<code>rm -rf ~/tfaws_ex4 ~/tfaws_ex4.zip</code> でホームを整理した</li></ul></section></div>
+<script>
+function copyText(btn){
+  const box = btn.closest('.code-block, .prompt');
+  const code = box.querySelector('pre code');
+  const text = code.innerText.replace(/\n$/, '');
+  const done = () => { btn.textContent = 'コピーしました'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'コピー'; btn.classList.remove('copied'); }, 1800); };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done, () => fallback(text, done));
+  } else { fallback(text, done); }
+}
+function fallback(text, done){
+  const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+  document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } finally { document.body.removeChild(t); }
+}
+</script>
+</body>
+</html>
